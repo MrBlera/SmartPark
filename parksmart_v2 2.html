@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParkSmart</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b1120;--bg2:#111827;--card:#151f32;--card2:#1a2540;--border:rgba(99,130,200,.15);--border2:rgba(99,130,200,.28);--primary:#3b82f6;--primary-l:#60a5fa;--success:#22c55e;--danger:#ef4444;--warning:#f59e0b;--text1:#f1f5f9;--text2:#94a3b8;--text3:#475569;--radius:12px;--shadow:0 8px 32px rgba(0,0,0,.4);--modal-bg:linear-gradient(160deg,#1d2d4e,#182239);--sidebar-bg:linear-gradient(180deg,#141e35,#111929);--topbar-bg:rgba(15,23,42,.8);--auth-bg:radial-gradient(ellipse at 50% 0%,rgba(59,130,246,.12) 0%,transparent 65%),#0b1120;--input-bg:rgba(255,255,255,.05);--input-focus:rgba(59,130,246,.06);--hover-bg:rgba(255,255,255,.05);--slot-free-bg:rgba(34,197,94,.08);--slot-free-bdr:rgba(34,197,94,.2);--slot-occ-bg:rgba(239,68,68,.09);--slot-occ-bdr:rgba(239,68,68,.2)}
+
+/* ── LIGHT THEME ── */
+html.light{--bg:#f0f2f5;--bg2:#e8eaed;--card:#ffffff;--card2:#f5f7fa;--border:rgba(60,80,120,.12);--border2:rgba(60,80,120,.18);--text1:#1a1d23;--text2:#4b5563;--text3:#9ca3af;--shadow:0 8px 32px rgba(0,0,0,.08);--modal-bg:linear-gradient(160deg,#fff,#f0f4ff);--sidebar-bg:linear-gradient(180deg,#fff,#f5f7fa);--topbar-bg:rgba(255,255,255,.85);--auth-bg:radial-gradient(ellipse at 50% 0%,rgba(59,130,246,.08) 0%,transparent 65%),#f0f2f5;--input-bg:rgba(0,0,0,.04);--input-focus:rgba(59,130,246,.08);--hover-bg:rgba(0,0,0,.04);--slot-free-bg:rgba(34,197,94,.06);--slot-free-bdr:rgba(34,197,94,.25);--slot-occ-bg:rgba(239,68,68,.06);--slot-occ-bdr:rgba(239,68,68,.25)}
+html.light .auth-box,html.light .setup-box,html.light .modal{background:var(--modal-bg);border-color:var(--border2);box-shadow:0 16px 48px rgba(0,0,0,.08)}
+html.light .sidebar{background:var(--sidebar-bg);border-right-color:var(--border)}
+html.light .topbar{background:var(--topbar-bg);border-bottom-color:var(--border)}
+html.light .btn-primary{background:linear-gradient(135deg,#2563eb,#1d4ed8);box-shadow:0 2px 8px rgba(37,99,235,.2)}
+html.light .nav-item.active{background:rgba(59,130,246,.08)}
+html.light .stat-card{box-shadow:0 2px 8px rgba(0,0,0,.04)}
+html.light .plate-badge{background:linear-gradient(135deg,rgba(59,130,246,.08),rgba(99,102,241,.08));border-color:rgba(99,130,200,.2)}
+html.light .user-pill{background:rgba(0,0,0,.03)}
+html.light .btn-logout{background:rgba(239,68,68,.05);border-color:rgba(239,68,68,.15)}
+html.light .auth-logo-icon,html.light .logo-icon,html.light .logo-icon-sm{box-shadow:0 0 16px rgba(59,130,246,.2)}
+html.light .chart-bar{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.2)}
+html.light .chart-bar.today{background:linear-gradient(180deg,#3b82f6,#2563eb)}
+html.light .slot{box-shadow:0 1px 4px rgba(0,0,0,.04)}
+html.light ::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15)}
+html.light .toast.success{background:linear-gradient(135deg,rgba(22,163,74,.92),rgba(21,128,61,.92))}
+html.light .toast.error{background:linear-gradient(135deg,rgba(220,38,38,.92),rgba(185,28,28,.92))}
+html.light .toast.info{background:linear-gradient(135deg,rgba(37,99,235,.92),rgba(29,78,216,.92))}
+html.light .toast{color:#fff}
+html.light .bottom-nav{background:rgba(255,255,255,.92)}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text1);min-height:100vh;line-height:1.5;transition:background .3s,color .3s}
+button{cursor:pointer;font-family:inherit} input,select{font-family:inherit}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── LOADING ── */
+.loading-overlay{position:fixed;inset:0;background:rgba(11,17,32,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:16px}
+.loading-overlay.hidden{display:none}
+.spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:var(--text2);font-size:.9rem}
+.logo-icon{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 0 24px rgba(59,130,246,.4)}
+
+/* ── AUTH ── */
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--auth-bg);padding:20px}
+.auth-box{width:100%;max-width:420px;background:var(--modal-bg);border:1px solid var(--border2);border-radius:20px;padding:40px 36px;box-shadow:0 32px 80px rgba(0,0,0,.5)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo-icon{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:inline-flex;align-items:center;justify-content:center;font-size:1.6rem;margin-bottom:12px;box-shadow:0 0 28px rgba(59,130,246,.4)}
+.auth-logo h1{font-size:1.6rem;font-weight:700;letter-spacing:-.5px}
+.auth-logo p{color:var(--text2);font-size:.85rem;margin-top:4px}
+.auth-tabs{display:flex;gap:4px;background:rgba(255,255,255,.04);border-radius:10px;padding:4px;margin-bottom:24px}
+.auth-tab{flex:1;padding:8px;border:none;background:transparent;color:var(--text2);border-radius:7px;font-size:.85rem;font-weight:500;transition:.2s}
+.auth-tab.active{background:var(--card2);color:var(--text1);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.auth-panel{display:none}.auth-panel.active{display:block}
+.auth-lbl{font-size:.78rem;color:var(--text2);font-weight:500;display:block;margin-bottom:6px}
+.auth-input{width:100%;padding:11px 14px;background:var(--input-bg);border:1px solid var(--border2);border-radius:9px;color:var(--text1);font-size:.9rem;outline:none;transition:.2s;margin-bottom:14px}
+.auth-input:focus{border-color:var(--primary);background:var(--input-focus);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+.auth-input::placeholder{color:var(--text3)}
+.btn-auth{width:100%;padding:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);border:none;border-radius:9px;color:#fff;font-size:.95rem;font-weight:600;letter-spacing:.3px;transition:.2s;margin-top:4px}
+.btn-auth:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 4px 16px rgba(59,130,246,.4)}
+.auth-msg{padding:10px 13px;border-radius:8px;font-size:.82rem;margin-bottom:12px;display:none}
+.auth-msg.err{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.3);color:#fca5a5}
+.auth-msg.ok{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:#86efac}
+.auth-forgot{text-align:right;margin-top:-8px;margin-bottom:14px}
+.auth-forgot a{color:var(--primary-l);font-size:.78rem;text-decoration:none}
+.auth-forgot a:hover{text-decoration:underline}
+/* auth lang toggle */
+.auth-lang{position:absolute;top:16px;right:16px;display:flex;gap:4px}
+.auth-box{position:relative}
+
+/* ── SETUP ── */
+.setup-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--auth-bg);padding:20px}
+.setup-box{width:100%;max-width:480px;background:var(--modal-bg);border:1px solid var(--border2);border-radius:20px;padding:40px 36px;box-shadow:0 32px 80px rgba(0,0,0,.5)}
+.setup-box h2{font-size:1.3rem;font-weight:700;margin-bottom:6px}
+.setup-box p{color:var(--text2);font-size:.85rem;margin-bottom:24px}
+
+/* ── APP LAYOUT ── */
+#app{display:none;height:100vh;overflow:hidden}
+.layout{display:flex;height:100vh}
+.sidebar{width:220px;flex-shrink:0;background:var(--sidebar-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;transition:background .3s}
+.sidebar-logo{padding:20px 18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.logo-icon-sm{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;box-shadow:0 0 14px rgba(59,130,246,.35)}
+.logo-text{font-size:1rem;font-weight:700;letter-spacing:-.3px}
+.logo-sub{font-size:.62rem;color:var(--text3)}
+.sidebar-section{padding:16px 10px 8px;font-size:.67rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;margin:1px 6px;cursor:pointer;color:var(--text2);font-size:.85rem;font-weight:500;transition:.2s;position:relative;border:none;background:transparent;width:calc(100% - 12px);text-align:left}
+.nav-item:hover{background:var(--hover-bg);color:var(--text1);transform:translateX(2px)}
+.nav-item.active{background:rgba(59,130,246,.12);color:var(--primary-l)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:20%;height:60%;width:3px;background:linear-gradient(180deg,#3b82f6,#6366f1);border-radius:0 3px 3px 0;box-shadow:0 0 8px rgba(59,130,246,.5)}
+.nav-icon{font-size:1rem;width:20px;text-align:center;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.sidebar-bottom{margin-top:auto;padding:12px 10px;border-top:1px solid var(--border)}
+.user-pill{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--hover-bg);border-radius:9px;margin-bottom:8px}
+.user-av{width:30px;height:30px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:#fff}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:.8rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-email{font-size:.65rem;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-logout{width:100%;padding:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#fca5a5;border-radius:8px;font-size:.8rem;font-weight:500;transition:.2s}
+.btn-logout:hover{background:rgba(239,68,68,.18);box-shadow:0 0 12px rgba(239,68,68,.2)}
+
+/* ── TOPBAR ── */
+.topbar{height:56px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;background:var(--topbar-bg);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);flex-shrink:0;transition:background .3s}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-title{font-size:1rem;font-weight:600}
+.topbar-parking{font-size:.75rem;color:var(--text2);padding:3px 10px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);border-radius:20px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.clock-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;background:var(--hover-bg);border:1px solid var(--border);border-radius:20px;font-size:.78rem;color:var(--text2)}
+.clock-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── THEME TOGGLE ── */
+.theme-toggle{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--hover-bg);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.2s;flex-shrink:0}
+.theme-toggle:hover{background:rgba(59,130,246,.1);color:var(--primary-l);border-color:rgba(59,130,246,.3)}
+/* ── LANG TOGGLE ── */
+.lang-toggle{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:var(--hover-bg);color:var(--text2);font-size:.72rem;font-weight:700;cursor:pointer;transition:.2s;letter-spacing:.5px;flex-shrink:0}
+.lang-toggle:hover{background:rgba(59,130,246,.1);color:var(--primary-l);border-color:rgba(59,130,246,.3)}
+
+/* ── REALTIME INDICATOR ── */
+.rt-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.6);animation:pulse 2s infinite;flex-shrink:0}
+.rt-dot.off{background:#ef4444;box-shadow:0 0 6px rgba(239,68,68,.4)}
+
+/* ── PAGES ── */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-width:0}
+.page{display:none;padding:24px;flex:1}
+.page.active{display:block}
+.page-header{margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-title{font-size:1.2rem;font-weight:700}
+.page-sub{font-size:.82rem;color:var(--text2);margin-top:2px}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 16px;border-radius:9px;border:none;font-size:.85rem;font-weight:600;transition:.2s;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff}
+.btn-primary:hover{box-shadow:0 4px 16px rgba(59,130,246,.4);transform:translateY(-1px)}
+.btn-success{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);color:#86efac}
+.btn-success:hover{background:rgba(34,197,94,.2);box-shadow:0 0 12px rgba(34,197,94,.25);transform:translateY(-1px)}
+.btn-danger{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#fca5a5}
+.btn-danger:hover{background:rgba(239,68,68,.2);box-shadow:0 0 12px rgba(239,68,68,.25)}
+.btn-ghost{background:var(--hover-bg);border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:hover{background:rgba(255,255,255,.08);color:var(--text1)}
+.btn-sm{padding:5px 12px;font-size:.78rem}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s,background .3s}
+.stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.stat-card::before{content:'';position:absolute;top:-30px;right:-30px;width:100px;height:100px;border-radius:50%;opacity:.12}
+.stat-card.blue::before{background:radial-gradient(circle,#3b82f6,transparent)}
+.stat-card.green::before{background:radial-gradient(circle,#22c55e,transparent)}
+.stat-card.red::before{background:radial-gradient(circle,#ef4444,transparent)}
+.stat-card.gold::before{background:radial-gradient(circle,#f59e0b,transparent)}
+.stat-card.purple::before{background:radial-gradient(circle,#8b5cf6,transparent)}
+.stat-label{font-size:.73rem;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-val{font-size:1.65rem;font-weight:800;line-height:1;margin-bottom:4px}
+.stat-card.blue .stat-val{color:#60a5fa}.stat-card.green .stat-val{color:#4ade80}
+.stat-card.red .stat-val{color:#f87171}.stat-card.gold .stat-val{color:#fbbf24}
+.stat-card.purple .stat-val{color:#a78bfa}
+.stat-sub{font-size:.72rem;color:var(--text3)}
+.cap-bar-wrap{margin-top:10px}
+.cap-bar-track{height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden}
+html.light .cap-bar-track{background:rgba(0,0,0,.06)}
+.cap-bar-fill{height:100%;border-radius:4px;transition:width .5s cubic-bezier(.4,0,.2,1);background:linear-gradient(90deg,#22c55e,#3b82f6);box-shadow:0 0 8px rgba(59,130,246,.4)}
+.cap-bar-labels{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text3);margin-top:4px}
+
+/* ── SLOTS ── */
+.slots-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.slot{aspect-ratio:1;border-radius:10px;border:1px solid;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .15s,box-shadow .15s;font-size:.62rem;font-weight:600;padding:6px;text-align:center}
+.slot:hover{transform:scale(1.06)}
+.slot-free{background:var(--slot-free-bg);border-color:var(--slot-free-bdr);color:var(--success)}
+.slot-free:hover{background:rgba(34,197,94,.16);border-color:var(--success);box-shadow:0 4px 16px rgba(34,197,94,.2)}
+.slot-occ{background:var(--slot-occ-bg);border-color:var(--slot-occ-bdr);color:#fca5a5}
+.slot-occ:hover{background:rgba(239,68,68,.16);border-color:var(--danger);box-shadow:0 4px 16px rgba(239,68,68,.2)}
+.slot-vip{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.22);color:var(--primary-l)}
+.slot-vip:hover{background:rgba(59,130,246,.18);border-color:var(--primary);box-shadow:0 4px 16px rgba(59,130,246,.2)}
+.slot-num{font-size:.72rem;font-weight:700}
+.slot-plate{font-size:.5rem;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62px}
+@keyframes slotEnter{0%{background:rgba(34,197,94,.0);transform:scale(1)}20%{background:rgba(34,197,94,.55);border-color:#22c55e;transform:scale(1.18);box-shadow:0 0 28px rgba(34,197,94,.7)}60%{background:rgba(34,197,94,.3);transform:scale(1.08)}100%{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.2);transform:scale(1)}}
+@keyframes slotExit{0%{transform:scale(1)}20%{background:rgba(239,68,68,.5);border-color:#ef4444;transform:scale(1.15);box-shadow:0 0 24px rgba(239,68,68,.7)}60%{background:rgba(239,68,68,.25);transform:scale(1.05)}100%{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.18);transform:scale(1)}}
+.slot-anim-enter{animation:slotEnter 1.2s cubic-bezier(.4,0,.2,1) forwards!important;pointer-events:none}
+.slot-anim-exit{animation:slotExit .8s cubic-bezier(.4,0,.2,1) forwards!important;pointer-events:none}
+
+/* ── CHART ── */
+.chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-top:18px;transition:background .3s}
+.chart-title{font-size:.9rem;font-weight:600;margin-bottom:16px;color:var(--text2)}
+.chart-bars{display:flex;align-items:flex-end;gap:6px;height:120px}
+.chart-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}
+.chart-bar{width:100%;border-radius:5px 5px 0 0;min-height:4px;background:rgba(59,130,246,.25);border:1px solid rgba(59,130,246,.3);transition:height .4s;position:relative;cursor:pointer}
+.chart-bar.today{background:linear-gradient(180deg,#3b82f6,#1d4ed8);border-color:#3b82f6}
+.chart-bar:hover .chart-tip{display:block}
+.chart-tip{display:none;position:absolute;bottom:calc(100%+6px);left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--border2);border-radius:6px;padding:4px 8px;font-size:.72rem;white-space:nowrap;color:var(--text1);z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.chart-day{font-size:.62rem;color:var(--text3)}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:background .3s}
+.table-toolbar{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.search-box{padding:8px 12px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text1);font-size:.83rem;outline:none;width:220px}
+.search-box:focus{border-color:var(--primary);background:var(--input-focus)}
+.search-box::placeholder{color:var(--text3)}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;border-bottom:1px solid var(--border)}
+td{padding:11px 14px;font-size:.84rem;border-bottom:1px solid rgba(36,51,82,.5)}
+html.light td{border-bottom-color:var(--border)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(59,130,246,.04)}
+.plate-badge{padding:3px 9px;border-radius:6px;font-size:.78rem;font-weight:700;letter-spacing:.5px;background:linear-gradient(135deg,rgba(59,130,246,.15),rgba(99,102,241,.15));border:1px solid rgba(99,130,200,.3);color:var(--primary-l)}
+.type-badge{padding:2px 8px;border-radius:5px;font-size:.72rem;font-weight:600}
+.type-normal{background:rgba(59,130,246,.1);color:var(--primary-l);border:1px solid rgba(59,130,246,.2)}
+.type-vip{background:rgba(245,158,11,.1);color:#fbbf24;border:1px solid rgba(245,158,11,.2)}
+.type-monthly{background:rgba(139,92,246,.1);color:#a78bfa;border:1px solid rgba(139,92,246,.2)}
+.empty-state{padding:40px;text-align:center;color:var(--text3)}
+.empty-icon{font-size:2rem;margin-bottom:8px}
+.empty-title{font-size:.95rem;font-weight:600;color:var(--text2)}
+.empty-sub{font-size:.8rem;margin-top:4px}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(4,10,24,.82);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--modal-bg);border:1px solid var(--border2);border-radius:16px;padding:28px;width:100%;max-width:460px;box-shadow:0 32px 80px rgba(0,0,0,.5);position:relative;transition:background .3s}
+.modal-title{font-size:1.05rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.modal-close{position:absolute;top:16px;right:16px;width:28px;height:28px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:#fca5a5;border-radius:7px;font-size:.85rem;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.2s}
+.modal-close:hover{background:rgba(239,68,68,.25)}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:.78rem;color:var(--text2);font-weight:500;margin-bottom:6px}
+.form-input{width:100%;padding:10px 13px;background:var(--input-bg);border:1px solid var(--border2);border-radius:8px;color:var(--text1);font-size:.88rem;outline:none;transition:.2s}
+.form-input:focus{border-color:var(--primary);background:var(--input-focus);box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.form-input::placeholder{color:var(--text3)}
+select.form-input option{background:var(--card2);color:var(--text1)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.total-box{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.total-label{font-size:.85rem;color:var(--text2)}
+.total-amount{font-size:1.5rem;font-weight:800;color:#60a5fa}
+.total-dur{font-size:.75rem;color:var(--text3);margin-top:2px}
+
+/* ── SETTINGS ── */
+.settings-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;transition:background .3s}
+.settings-title{font-size:.9rem;font-weight:600;margin-bottom:16px;color:var(--text2)}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.settings-field label{font-size:.75rem;color:var(--text2);display:block;margin-bottom:5px}
+.settings-field input{width:100%;padding:9px 12px;background:var(--input-bg);border:1px solid var(--border2);border-radius:8px;color:var(--text1);font-size:.88rem;outline:none;transition:.2s}
+.settings-field input:focus{border-color:var(--primary);background:var(--input-focus)}
+
+/* ── HISTORY FILTERS ── */
+.history-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filter-btn{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);font-size:.78rem;cursor:pointer;transition:.2s}
+.filter-btn.active{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.4);color:var(--primary-l)}
+.filter-btn:hover{background:var(--hover-bg)}
+
+/* ── PROFILE ── */
+.profile-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;max-width:500px;transition:background .3s}
+.profile-av-lg{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;margin-bottom:16px;color:#fff}
+.danger-zone{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.2);border-radius:var(--radius);padding:20px;margin-top:16px}
+.danger-zone h3{font-size:.9rem;color:#fca5a5;margin-bottom:8px}
+.danger-zone p{font-size:.8rem;color:var(--text3);margin-bottom:12px}
+
+/* ── ADVANCED STATS ── */
+.adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.adv-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:background .3s}
+.adv-card h3{font-size:.85rem;font-weight:600;color:var(--text2);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.hour-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.hour-label{font-size:.68rem;color:var(--text3);width:32px;text-align:right;flex-shrink:0}
+.hour-bar-track{flex:1;height:16px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;position:relative}
+html.light .hour-bar-track{background:rgba(0,0,0,.04)}
+.hour-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#6366f1);transition:width .4s}
+.hour-bar-val{font-size:.65rem;color:var(--text3);width:24px;flex-shrink:0}
+.peak-badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:.7rem;font-weight:600;background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.2)}
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.summary-row:last-child{border-bottom:none}
+.summary-label{font-size:.82rem;color:var(--text2)}
+.summary-val{font-size:.9rem;font-weight:700}
+
+/* ── TOAST ── */
+#toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{padding:12px 18px;border-radius:10px;font-size:.84rem;font-weight:500;min-width:240px;max-width:360px;pointer-events:auto;display:flex;align-items:center;gap:10px;animation:toastIn .3s cubic-bezier(.4,0,.2,1);box-shadow:0 8px 24px rgba(0,0,0,.4);color:#fff}
+@keyframes toastIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+.toast.success{background:linear-gradient(135deg,rgba(22,101,52,.9),rgba(20,83,45,.9));border:1px solid rgba(34,197,94,.3)}
+.toast.error{background:linear-gradient(135deg,rgba(127,29,29,.9),rgba(153,27,27,.9));border:1px solid rgba(239,68,68,.3)}
+.toast.info{background:linear-gradient(135deg,rgba(23,37,84,.9),rgba(30,58,138,.9));border:1px solid rgba(59,130,246,.3)}
+
+/* ── HAMBURGER ── */
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;width:36px;height:36px;background:var(--hover-bg);border:1px solid var(--border);border-radius:8px;padding:8px;cursor:pointer;flex-shrink:0}
+.hamburger span{display:block;height:1.5px;background:var(--text2);border-radius:2px;transition:.25s}
+.hamburger.open span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.hamburger.open span:nth-child(2){opacity:0;transform:scaleX(0)}
+.hamburger.open span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(4,10,24,.65);backdrop-filter:blur(3px);z-index:299}
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:rgba(15,23,42,.96);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:8px 4px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;transition:background .3s}
+.bn-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px;border:none;background:transparent;color:var(--text3);font-size:.58rem;font-weight:500;cursor:pointer;border-radius:10px;transition:.2s;min-width:52px}
+.bn-item svg{opacity:.55;transition:.2s}
+.bn-item.active{color:var(--primary-l)}.bn-item.active svg{opacity:1}
+.bn-item:hover{background:var(--hover-bg)}
+
+/* ── RECEIPT MODAL ── */
+.receipt-preview{background:#fff;color:#111;border-radius:8px;padding:20px;font-family:'Courier New',monospace;font-size:.78rem;line-height:1.6;max-height:320px;overflow-y:auto}
+.receipt-preview h2{font-size:1rem;text-align:center;margin-bottom:4px;font-family:inherit}
+.receipt-preview .r-line{border-top:1px dashed #ccc;margin:8px 0}
+.receipt-preview .r-row{display:flex;justify-content:space-between}
+.receipt-preview .r-total{font-size:1.1rem;font-weight:700;margin-top:4px}
+.receipt-preview .r-center{text-align:center;color:#666;font-size:.7rem;margin-top:8px}
+
+@media(max-width:680px){
+  .sidebar{position:fixed;left:-240px;top:0;bottom:0;width:240px;z-index:300;transition:left .28s cubic-bezier(.4,0,.2,1);box-shadow:none}
+  .sidebar.open{left:0;box-shadow:8px 0 32px rgba(0,0,0,.5)}
+  .sidebar-overlay{display:block}
+  .hamburger{display:flex}
+  #app{height:100dvh}
+  .layout{position:relative}
+  .main{width:100%;overflow-x:hidden}
+  .topbar{padding:0 14px}
+  .topbar-parking{display:none}
+  .page{padding:14px}
+  .page-header{gap:8px}
+  .page-title{font-size:1rem}
+  .stats-grid{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .stat-card{padding:14px 14px}
+  .stat-val{font-size:1.35rem}
+  .form-row{grid-template-columns:1fr}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:500px}
+  .table-toolbar{flex-direction:column;align-items:stretch;gap:8px}
+  .search-box{width:100%}
+  .slots-container{grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px}
+  .slot{border-radius:8px}
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{border-radius:20px 20px 0 0;max-width:100%;padding:22px 18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .auth-box{padding:28px 20px;border-radius:16px}
+  .setup-box{padding:28px 20px;border-radius:16px}
+  .settings-grid{grid-template-columns:1fr}
+  .settings-card{padding:16px}
+  .profile-card{padding:18px}
+  .chart-wrap{padding:14px}
+  .chart-bars{height:90px}
+  .history-filters{gap:6px}
+  .filter-btn{padding:4px 10px;font-size:.72rem}
+  .bottom-nav{display:flex}
+  .main{padding-bottom:64px}
+  .adv-grid{grid-template-columns:1fr}
+  .adv-card{padding:16px}
+}
+
+/* ══════════════════════
+   HOMEPAGE
+══════════════════════ */
+#homepage{display:none;min-height:100vh;background:var(--bg);overflow-x:hidden}
+
+/* ── HOMEPAGE NAVBAR ── */
+.hp-nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;background:transparent;transition:background .3s,box-shadow .3s}
+.hp-nav.scrolled{background:var(--topbar-bg);backdrop-filter:blur(16px);box-shadow:0 4px 20px rgba(0,0,0,.3);border-bottom:1px solid var(--border)}
+html.light .hp-nav.scrolled{box-shadow:0 4px 20px rgba(0,0,0,.06)}
+.hp-nav-brand{display:flex;align-items:center;gap:10px}
+.hp-nav-brand .logo-icon-sm{width:36px;height:36px;border-radius:10px}
+.hp-nav-brand-text{font-size:1.1rem;font-weight:700;letter-spacing:-.3px}
+.hp-nav-right{display:flex;align-items:center;gap:10px}
+.hp-nav-link{padding:8px 16px;border-radius:8px;border:none;background:transparent;color:var(--text2);font-size:.85rem;font-weight:500;cursor:pointer;transition:.2s}
+.hp-nav-link:hover{color:var(--text1);background:var(--hover-bg)}
+.hp-btn-login{padding:9px 22px;border-radius:9px;border:none;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:.85rem;font-weight:600;cursor:pointer;transition:.2s;box-shadow:0 2px 12px rgba(59,130,246,.3)}
+.hp-btn-login:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(59,130,246,.5)}
+
+/* ── HERO ── */
+.hp-hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:120px 24px 80px;position:relative;overflow:hidden}
+.hp-hero::before{content:'';position:absolute;top:-40%;left:-20%;width:600px;height:600px;background:radial-gradient(circle,rgba(59,130,246,.12) 0%,transparent 70%);pointer-events:none}
+.hp-hero::after{content:'';position:absolute;bottom:-30%;right:-15%;width:500px;height:500px;background:radial-gradient(circle,rgba(99,102,241,.1) 0%,transparent 70%);pointer-events:none}
+.hp-hero-content{position:relative;z-index:1;max-width:720px}
+.hp-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:99px;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);color:var(--primary-l);font-size:.78rem;font-weight:600;margin-bottom:24px;letter-spacing:.3px}
+.hp-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+.hp-hero h1{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800;line-height:1.1;letter-spacing:-1.5px;margin-bottom:20px;background:linear-gradient(135deg,var(--text1) 0%,var(--text2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hp-hero h1 span{background:linear-gradient(135deg,#3b82f6,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hp-hero-sub{font-size:clamp(1rem,2vw,1.2rem);color:var(--text2);line-height:1.7;max-width:560px;margin:0 auto 36px}
+.hp-hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.hp-btn-big{padding:14px 32px;border-radius:12px;border:none;font-size:1rem;font-weight:700;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+.hp-btn-big:active{transform:scale(.97)}
+.hp-btn-primary{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;box-shadow:0 4px 20px rgba(59,130,246,.4)}
+.hp-btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(59,130,246,.5)}
+.hp-btn-ghost-big{background:var(--hover-bg);border:1px solid var(--border2);color:var(--text1)}
+.hp-btn-ghost-big:hover{background:rgba(255,255,255,.08);border-color:var(--primary);transform:translateY(-2px)}
+html.light .hp-btn-ghost-big:hover{background:rgba(0,0,0,.04)}
+
+/* ── STATS STRIP ── */
+.hp-stats{display:flex;justify-content:center;gap:48px;padding:40px 24px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--card)}
+.hp-stat{text-align:center}
+.hp-stat-num{font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#3b82f6,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hp-stat-label{font-size:.78rem;color:var(--text2);margin-top:4px;font-weight:500}
+
+/* ── FEATURES ── */
+.hp-features{padding:80px 24px;max-width:1000px;margin:0 auto}
+.hp-section-label{text-align:center;margin-bottom:48px}
+.hp-section-tag{display:inline-block;font-size:.72rem;font-weight:700;color:var(--primary-l);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px}
+.hp-section-title{font-size:clamp(1.5rem,3vw,2.2rem);font-weight:800;letter-spacing:-.5px}
+.hp-section-sub{color:var(--text2);font-size:.95rem;margin-top:8px;max-width:500px;margin-left:auto;margin-right:auto}
+.hp-features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.hp-feature-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px 24px;transition:transform .3s,box-shadow .3s,border-color .3s;position:relative;overflow:hidden}
+.hp-feature-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.2);border-color:var(--border2)}
+html.light .hp-feature-card:hover{box-shadow:0 12px 40px rgba(0,0,0,.06)}
+.hp-feature-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-size:1.2rem}
+.hp-feature-icon.blue{background:rgba(59,130,246,.12);color:#60a5fa}
+.hp-feature-icon.green{background:rgba(34,197,94,.12);color:#4ade80}
+.hp-feature-icon.gold{background:rgba(245,158,11,.12);color:#fbbf24}
+.hp-feature-icon.purple{background:rgba(139,92,246,.12);color:#a78bfa}
+.hp-feature-card h3{font-size:1rem;font-weight:700;margin-bottom:8px}
+.hp-feature-card p{font-size:.85rem;color:var(--text2);line-height:1.6}
+
+/* ── CTA ── */
+.hp-cta{padding:80px 24px;text-align:center}
+.hp-cta-box{max-width:600px;margin:0 auto;background:linear-gradient(135deg,rgba(59,130,246,.08),rgba(99,102,241,.08));border:1px solid rgba(59,130,246,.2);border-radius:24px;padding:48px 32px;position:relative;overflow:hidden}
+.hp-cta-box::before{content:'';position:absolute;top:-50%;right:-30%;width:400px;height:400px;background:radial-gradient(circle,rgba(59,130,246,.1),transparent 70%);pointer-events:none}
+.hp-cta-box h2{font-size:1.6rem;font-weight:800;margin-bottom:10px;position:relative}
+.hp-cta-box p{color:var(--text2);font-size:.92rem;margin-bottom:28px;position:relative}
+
+/* ── FOOTER ── */
+.hp-footer{padding:24px;text-align:center;border-top:1px solid var(--border);color:var(--text3);font-size:.78rem}
+.hp-footer a{color:var(--primary-l);text-decoration:none}
+.hp-footer a:hover{text-decoration:underline}
+
+/* ── HOMEPAGE RESPONSIVE ── */
+@media(max-width:768px){
+  .hp-stats{gap:24px;flex-wrap:wrap}
+  .hp-stat-num{font-size:1.4rem}
+  .hp-nav-link{display:none}
+  .hp-hero{padding:100px 20px 60px}
+  .hp-features{padding:50px 20px}
+  .hp-cta{padding:50px 20px}
+}
+@media(max-width:480px){
+  .hp-hero-btns{flex-direction:column;align-items:center}
+  .hp-btn-big{width:100%;justify-content:center}
+  .hp-features-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- HOMEPAGE -->
+<div id="homepage" style="display:none">
+  <!-- Nav -->
+  <nav class="hp-nav" id="hp-nav">
+    <div class="hp-nav-brand">
+      <div class="logo-icon-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 17V7h5a3 3 0 0 1 0 6H8"/></svg></div>
+      <span class="hp-nav-brand-text">ParkSmart</span>
+    </div>
+    <div class="hp-nav-right">
+      <button class="hp-nav-link" onclick="toggleLang()" id="hp-lang-btn">EN</button>
+      <button class="theme-toggle" onclick="toggleTheme()" style="width:32px;height:32px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="theme-icon-hp"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <button class="hp-btn-login" onclick="goToSystem()" data-t="hp_login">Hyr në Sistem</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hp-hero">
+    <div class="hp-hero-content">
+      <div class="hp-badge"><span class="hp-badge-dot"></span> <span data-t="hp_badge">Sistemi #1 i Menaxhimit të Parkingut</span></div>
+      <h1 data-t="hp_title_html">Menaxho Parkingun Tënd me <span>Inteligjencë</span></h1>
+      <p class="hp-hero-sub" data-t="hp_subtitle">Platforma moderne për menaxhimin e plotë të parkingut — nga regjistrimi i mjeteve deri te raportet financiare, gjithçka në një vend.</p>
+      <div class="hp-hero-btns">
+        <button class="hp-btn-big hp-btn-primary" onclick="goToSystem()" data-t="hp_start">Fillo Tani — Falas →</button>
+        <button class="hp-btn-big hp-btn-ghost-big" onclick="document.querySelector('.hp-features').scrollIntoView({behavior:'smooth'})" data-t="hp_learn">Zbulo Më Shumë</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats Strip -->
+  <div class="hp-stats">
+    <div class="hp-stat"><div class="hp-stat-num">99.9%</div><div class="hp-stat-label" data-t="hp_uptime">Uptime i garantuar</div></div>
+    <div class="hp-stat"><div class="hp-stat-num">24/7</div><div class="hp-stat-label" data-t="hp_support">Monitorim në kohë reale</div></div>
+    <div class="hp-stat"><div class="hp-stat-num">&lt;2s</div><div class="hp-stat-label" data-t="hp_speed">Regjistrim i shpejtë</div></div>
+    <div class="hp-stat"><div class="hp-stat-num">100%</div><div class="hp-stat-label" data-t="hp_free">Falas për fillim</div></div>
+  </div>
+
+  <!-- Features -->
+  <section class="hp-features">
+    <div class="hp-section-label">
+      <div class="hp-section-tag" data-t="hp_feat_tag">Veçoritë</div>
+      <div class="hp-section-title" data-t="hp_feat_title">Gjithçka që ju nevojitet</div>
+      <div class="hp-section-sub" data-t="hp_feat_sub">Nga regjistrimi i hyrjeve deri te analitika e avancuar — ParkSmart mbulon çdo aspekt.</div>
+    </div>
+    <div class="hp-features-grid">
+      <div class="hp-feature-card">
+        <div class="hp-feature-icon blue"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+        <h3 data-t="hp_f1_title">Menaxhimi i Vendeve</h3>
+        <p data-t="hp_f1_desc">Shiko në kohë reale cilat vende janë të lira, të zëna ose VIP. Vizualizim i qartë me slot grid.</p>
+      </div>
+      <div class="hp-feature-card">
+        <div class="hp-feature-icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M14 17H10"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/><path d="M3 7l2-4h14l2 4"/></svg></div>
+        <h3 data-t="hp_f2_title">Hyrje/Dalje e Shpejtë</h3>
+        <p data-t="hp_f2_desc">Regjistro hyrjet dhe daljet e mjeteve në sekonda. Kalkulimi automatik i tarifës dhe kohës.</p>
+      </div>
+      <div class="hp-feature-card">
+        <div class="hp-feature-icon gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+        <h3 data-t="hp_f3_title">Raporte & Analitika</h3>
+        <p data-t="hp_f3_desc">Grafiku i të ardhurave, orët pik, analiza e detajuar mujore dhe ditore në një vend.</p>
+      </div>
+      <div class="hp-feature-card">
+        <div class="hp-feature-icon purple"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+        <h3 data-t="hp_f4_title">Fatura & Historiku</h3>
+        <p data-t="hp_f4_desc">Printo fatura për çdo dalje, eksporto PDF, dhe shko historikun e plotë të transaksioneve.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="hp-cta">
+    <div class="hp-cta-box">
+      <h2 data-t="hp_cta_title">Gati për ta modernizuar parkingun?</h2>
+      <p data-t="hp_cta_sub">Krijo llogarinë falas dhe fillo menaxhimin e parkingut brenda minutave.</p>
+      <button class="hp-btn-big hp-btn-primary" onclick="goToSystem()" data-t="hp_cta_btn">Krijo Llogari Falas →</button>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="hp-footer">
+    <p>© 2026 <a href="#">ParkSmart</a> — <span data-t="hp_footer">Sistemi modern i menaxhimit të parkingut</span></p>
+  </footer>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loading">
+  <div class="logo-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 17V7h5a3 3 0 0 1 0 6H8"/></svg></div>
+  <div class="spinner"></div>
+  <div class="loading-text" data-t="loading">Duke ngarkuar ParkSmart...</div>
+</div>
+
+<!-- AUTH -->
+<div id="auth-screen" style="display:none">
+  <div class="auth-box">
+    <div class="auth-lang">
+      <button class="lang-toggle" onclick="toggleLang()" id="auth-lang-btn">EN</button>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Dark/Light"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="theme-icon-auth"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+    </div>
+    <div class="auth-logo">
+      <button onclick="show('homepage')" style="position:absolute;top:16px;left:16px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--hover-bg);color:var(--text2);font-size:.78rem;cursor:pointer;display:flex;align-items:center;gap:4px;transition:.2s" onmouseover="this.style.borderColor='var(--primary)';this.style.color='var(--primary-l)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg> <span data-t="hp_back">Kthehu</span></button>
+      <div class="auth-logo-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 17V7h5a3 3 0 0 1 0 6H8"/></svg></div>
+      <h1>ParkSmart</h1>
+      <p data-t="auth_sub">Menaxhimi profesional i parkingut</p>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')" data-t="login">Hyr</button>
+      <button class="auth-tab" id="tab-reg" onclick="switchTab('reg')" data-t="register">Regjistrohu</button>
+    </div>
+    <div class="auth-panel active" id="panel-login">
+      <div class="auth-msg err" id="login-err"><span></span></div>
+      <label class="auth-lbl">Email</label>
+      <input class="auth-input" id="login-email" type="email" placeholder="emri@email.com" autocomplete="email">
+      <label class="auth-lbl" data-t="password">Fjalëkalimi</label>
+      <input class="auth-input" id="login-pass" type="password" placeholder="••••••••" autocomplete="current-password">
+      <div class="auth-forgot"><a href="#" onclick="forgotPass(event)" data-t="forgot_pass">Harrove fjalëkalimin?</a></div>
+      <button class="btn-auth" onclick="doLogin()" data-t="login_btn">Hyr në llogari</button>
+    </div>
+    <div class="auth-panel" id="panel-reg">
+      <div class="auth-msg err" id="reg-err"><span></span></div>
+      <div class="auth-msg ok" id="reg-ok"><span></span></div>
+      <label class="auth-lbl" data-t="full_name">Emri i plotë</label>
+      <input class="auth-input" id="reg-name" type="text" placeholder="p.sh. Bleron Krasniqi">
+      <label class="auth-lbl">Email</label>
+      <input class="auth-input" id="reg-email" type="email" placeholder="emri@email.com">
+      <label class="auth-lbl" data-t="pass_min">Fjalëkalimi (min. 6 karaktere)</label>
+      <input class="auth-input" id="reg-pass" type="password" placeholder="••••••••">
+      <button class="btn-auth" onclick="doRegister()" data-t="reg_btn">Krijo llogari falas</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div class="setup-screen" id="setup-screen" style="display:none">
+  <div class="setup-box">
+    <div style="display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;margin-bottom:20px;box-shadow:0 0 24px rgba(59,130,246,.4)"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20"/><path d="M9 20V8l3-5 3 5v12"/><path d="M4 20V14l4-4"/><path d="M20 20V14l-4-4"/><rect x="9" y="12" width="6" height="8"/></svg></div>
+    <h2 data-t="setup_title">Konfiguro Parkingun Tuaj</h2>
+    <p data-t="setup_sub">Shtoni informacionet bazë. Mund t'i ndryshoni gjithmonë nga Cilësimet.</p>
+    <div class="auth-msg err" id="setup-err"><span></span></div>
+    <div class="form-group"><label class="form-label" data-t="parking_name">Emri i parkingut *</label><input class="form-input" id="setup-name" placeholder="p.sh. Parking Qendra"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label" data-t="total_slots">Vendet totale</label><input class="form-input" id="setup-total" type="number" value="50" min="1"></div>
+      <div class="form-group"><label class="form-label" data-t="vip_slots">Vendet VIP</label><input class="form-input" id="setup-vip" type="number" value="5" min="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label" data-t="rate_normal">€/orë Normal</label><input class="form-input" id="setup-rn" type="number" step="0.01" value="0.80"></div>
+      <div class="form-group"><label class="form-label" data-t="rate_vip">€/orë VIP</label><input class="form-input" id="setup-rv" type="number" step="0.01" value="1.50"></div>
+    </div>
+    <button class="btn-auth" style="margin-top:8px" onclick="createParking()" data-t="setup_btn">Fillo me ParkSmart →</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="layout">
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon-sm"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M8 17V7h5a3 3 0 0 1 0 6H8"/></svg></div>
+        <div><div class="logo-text">ParkSmart</div><div class="logo-sub">Professional</div></div>
+      </div>
+      <div class="sidebar-section" data-t="nav_main">Kryesore</div>
+      <button class="nav-item active" onclick="nav('dashboard',this)"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Dashboard</button>
+      <button class="nav-item" onclick="nav('slots',this)"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span> <span data-t="nav_slots">Vendet</span></button>
+      <button class="nav-item" onclick="nav('vehicles',this)"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M14 17H10"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/><path d="M3 7l2-4h14l2 4"/></svg></span> <span data-t="nav_vehicles">Mjetet Aktive</span></button>
+      <div class="sidebar-section" data-t="nav_reports">Raporte</div>
+      <button class="nav-item" onclick="nav('history',this)"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></span> <span data-t="nav_history">Historiku</span></button>
+      <button class="nav-item" onclick="nav('analytics',this)"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span> <span data-t="nav_analytics">Statistikat</span></button>
+      <div class="sidebar-section" data-t="nav_account">Llogaria</div>
+      <button class="nav-item" onclick="nav('settings',this)"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> <span data-t="nav_settings">Cilësimet</span></button>
+      <button class="nav-item" onclick="nav('profile',this)"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> <span data-t="nav_profile">Profili</span></button>
+      <div class="sidebar-bottom">
+        <div class="user-pill">
+          <div class="user-av" id="user-av">A</div>
+          <div class="user-info"><div class="user-name" id="user-name">—</div><div class="user-email" id="user-email">—</div></div>
+        </div>
+        <button class="btn-logout" onclick="doLogout()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> <span data-t="logout">Dil nga llogaria</span></button>
+      </div>
+    </nav>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="hamburger" id="hamburger" onclick="toggleSidebar()" aria-label="Menu"><span></span><span></span><span></span></button>
+          <div class="topbar-title" id="topbar-title">Dashboard</div>
+          <div class="topbar-parking" id="topbar-parking">—</div>
+        </div>
+        <div class="topbar-right">
+          <div class="rt-dot" id="rt-dot" title="Real-time"></div>
+          <button class="lang-toggle" onclick="toggleLang()" id="app-lang-btn">EN</button>
+          <button class="theme-toggle" onclick="toggleTheme()" title="Dark/Light"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="theme-icon-app"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+          <div class="clock-pill"><div class="clock-dot"></div><span id="clock">—</span></div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card blue"><div class="stat-label" data-t="s_active">Aktive Tani</div><div class="stat-val" id="s-active">0</div><div class="stat-sub" data-t="s_active_sub">mjete brenda</div></div>
+          <div class="stat-card green"><div class="stat-label" data-t="s_free">Të Lira</div><div class="stat-val" id="s-free">0</div><div class="stat-sub" data-t="s_free_sub">vende të disponueshme</div></div>
+          <div class="stat-card red"><div class="stat-label" data-t="s_cap">Kapaciteti</div><div class="stat-val" id="s-cap">0%</div><div class="cap-bar-wrap"><div class="cap-bar-track"><div class="cap-bar-fill" id="cap-bar" style="width:0%"></div></div><div class="cap-bar-labels"><span>0%</span><span>100%</span></div></div></div>
+          <div class="stat-card gold"><div class="stat-label" data-t="s_rev">Të Ardhura Sot</div><div class="stat-val" id="s-rev">0.00 €</div><div class="stat-sub" data-t="s_rev_sub">nga daljet e sotme</div></div>
+        </div>
+        <div class="chart-wrap"><div class="chart-title" style="display:flex;align-items:center;gap:7px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> <span data-t="chart_title">Të Ardhura — 7 Ditët e Fundit</span></div><div class="chart-bars" id="chart"></div></div>
+      </div>
+
+      <!-- SLOTS -->
+      <div class="page" id="page-slots">
+        <div class="page-header">
+          <div><div class="page-title" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg> <span data-t="slots_title">Vendet e Parkimit</span></div><div class="page-sub" id="slots-sub">—</div></div>
+          <button class="btn btn-primary" onclick="openAddModal()" style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span data-t="register_entry">Regjistro Hyrjen</span></button>
+        </div>
+        <div class="slots-container" id="slots-grid"></div>
+      </div>
+
+      <!-- VEHICLES -->
+      <div class="page" id="page-vehicles">
+        <div class="page-header">
+          <div class="page-title" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M14 17H10"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/><path d="M3 7l2-4h14l2 4"/></svg> <span data-t="nav_vehicles">Mjetet Aktive</span></div>
+          <button class="btn btn-primary" onclick="openAddModal()">+ <span data-t="register_entry">Regjistro Hyrjen</span></button>
+        </div>
+        <div class="table-wrap">
+          <div class="table-toolbar">
+            <input class="search-box" id="search-v" placeholder="Kërko targë, pronar..." oninput="renderVehicles()" data-ph-t="search_plate_owner">
+            <span id="v-count" style="font-size:.78rem;color:var(--text3)"></span>
+          </div>
+          <div id="v-body"></div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="page" id="page-history">
+        <div class="page-header">
+          <div class="page-title" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg> <span data-t="nav_history">Historiku</span></div>
+          <button class="btn btn-ghost btn-sm" onclick="exportPDF()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> <span data-t="export_pdf">Eksporto PDF</span></button>
+        </div>
+        <div class="history-filters">
+          <button class="filter-btn active" onclick="setFilt('all',this)" data-t="f_all">Të gjitha</button>
+          <button class="filter-btn" onclick="setFilt('today',this)" data-t="f_today">Sot</button>
+          <button class="filter-btn" onclick="setFilt('week',this)" data-t="f_week">Kjo Javë</button>
+          <button class="filter-btn" onclick="setFilt('month',this)" data-t="f_month">Ky Muaj</button>
+        </div>
+        <div class="table-wrap">
+          <div class="table-toolbar">
+            <input class="search-box" id="search-h" placeholder="Kërko targë..." oninput="renderHistory()">
+            <span id="h-total" style="font-size:.82rem;font-weight:700;color:#fbbf24"></span>
+          </div>
+          <div id="h-body"></div>
+        </div>
+      </div>
+
+      <!-- ANALYTICS -->
+      <div class="page" id="page-analytics">
+        <div class="page-header"><div class="page-title" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> <span data-t="nav_analytics">Statistikat e Avancuara</span></div></div>
+        <div class="stats-grid">
+          <div class="stat-card blue"><div class="stat-label" data-t="a_avg_daily">Mesatarja Ditore</div><div class="stat-val" id="a-avg">0.00 €</div><div class="stat-sub" data-t="a_avg_sub">30 ditët e fundit</div></div>
+          <div class="stat-card green"><div class="stat-label" data-t="a_total_month">Totali Mujor</div><div class="stat-val" id="a-month">0.00 €</div><div class="stat-sub" data-t="a_month_sub">ky muaj</div></div>
+          <div class="stat-card gold"><div class="stat-label" data-t="a_total_txs">Transaksione Totale</div><div class="stat-val" id="a-txs">0</div><div class="stat-sub" data-t="a_txs_sub">gjithë koha</div></div>
+          <div class="stat-card purple"><div class="stat-label" data-t="a_avg_dur">Kohëzgjatja Mesatare</div><div class="stat-val" id="a-dur">0 min</div><div class="stat-sub" data-t="a_dur_sub">për mjet</div></div>
+        </div>
+        <div class="adv-grid">
+          <div class="adv-card">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> <span data-t="a_peak">Orët më të ngarkuara</span></h3>
+            <div id="peak-hours"></div>
+          </div>
+          <div class="adv-card">
+            <h3><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg> <span data-t="a_summary">Përmbledhje</span></h3>
+            <div id="analytics-summary"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="page-settings">
+        <div class="page-header"><div class="page-title" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> <span data-t="settings_title">Cilësimet e Parkingut</span></div></div>
+        <div class="settings-card">
+          <div class="settings-title" data-t="parking_info">Informacionet e Parkingut</div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" data-t="parking_name">Emri i parkingut</label><input class="form-input" id="set-name"></div>
+            <div class="form-group"><label class="form-label" data-t="total_slots">Vendet totale</label><input class="form-input" id="set-total" type="number" min="1"></div>
+          </div>
+          <div class="form-group"><label class="form-label" data-t="vip_slots">Vendet VIP</label><input class="form-input" id="set-vip" type="number" min="0" style="max-width:180px"></div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-title" data-t="rates">Tarifat</div>
+          <div class="settings-grid">
+            <div class="settings-field"><label data-t="rate_normal">€/orë Normal</label><input id="set-rn" type="number" step="0.01" min="0"></div>
+            <div class="settings-field"><label data-t="rate_vip">€/orë VIP</label><input id="set-rv" type="number" step="0.01" min="0"></div>
+            <div class="settings-field"><label data-t="rate_monthly">Abonament Mujor (€)</label><input id="set-rm" type="number" step="0.01" min="0"></div>
+            <div class="settings-field"><label data-t="rate_min">Minimum Tarifa (€)</label><input id="set-rmin" type="number" step="0.01" min="0"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveSettings()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> <span data-t="save_changes">Ruaj Ndryshimet</span></button>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="page" id="page-profile">
+        <div class="page-header"><div class="page-title" style="display:flex;align-items:center;gap:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span data-t="profile_title">Profili Im</span></div></div>
+        <div class="profile-card">
+          <div class="profile-av-lg" id="p-av">A</div>
+          <div style="font-size:1.1rem;font-weight:700;margin-bottom:4px" id="p-name">—</div>
+          <div style="font-size:.82rem;color:var(--text2);margin-bottom:20px" id="p-email">—</div>
+          <div class="settings-title" data-t="change_pass">Ndrysho Fjalëkalimin</div>
+          <div class="auth-msg err" id="pw-err" style="margin:10px 0"><span></span></div>
+          <div class="auth-msg ok" id="pw-ok" style="margin:10px 0"><span></span></div>
+          <div class="form-group"><label class="form-label" data-t="new_pass">Fjalëkalimi i Ri</label><input class="form-input" id="pw1" type="password" placeholder="••••••••"></div>
+          <div class="form-group"><label class="form-label" data-t="confirm_pass">Konfirmo</label><input class="form-input" id="pw2" type="password" placeholder="••••••••"></div>
+          <button class="btn btn-primary" onclick="changePass()" data-t="change_pass">Ndrysho Fjalëkalimin</button>
+          <div class="danger-zone">
+            <h3 data-t="danger_zone">Zona e Rrezikut</h3>
+            <p data-t="danger_text">Fshirja e llogarisë është e pakthyeshme. Të gjitha të dhënat do humbasin.</p>
+            <button class="btn btn-danger btn-sm" onclick="deleteAccount()" data-t="delete_acc">Fshi Llogarinë</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title" data-t="register_entry">Regjistro Hyrjen</div>
+    <button class="modal-close" onclick="closeAdd()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label" data-t="plate">Targa *</label><input class="form-input" id="inp-plate" placeholder="AA 000 AA" oninput="this.value=this.value.toUpperCase()"></div>
+      <div class="form-group"><label class="form-label" data-t="owner">Pronari</label><input class="form-input" id="inp-owner" placeholder="Opsionale"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label" data-t="type">Tipi</label><select class="form-input" id="inp-type"><option value="normal">Normal</option><option value="vip">VIP</option><option value="monthly">Mujor</option></select></div>
+      <div class="form-group"><label class="form-label" data-t="slot_opt">Vendi (opsional)</label><input class="form-input" id="inp-slot" type="number" placeholder="Auto" min="1"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAdd()" data-t="cancel">Anulo</button>
+      <button class="btn btn-primary" onclick="addVehicle()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> <span data-t="register_btn">Regjistro</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal-overlay" id="co-modal">
+  <div class="modal">
+    <div class="modal-title" data-t="confirm_exit">Konfirmo Daljen</div>
+    <button class="modal-close" onclick="closeCheckout()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div id="co-info" style="margin-bottom:16px;font-size:.85rem;color:var(--text2)"></div>
+    <div class="total-box">
+      <div><div class="total-label" data-t="total_pay">Totali për pagesë</div><div class="total-dur" id="co-dur"></div></div>
+      <div class="total-amount" id="co-fee">0.00 €</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeCheckout()" data-t="cancel">Anulo</button>
+      <button class="btn btn-success" onclick="confirmCheckout()">✓ <span data-t="confirm_exit">Konfirmo Daljen</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="modal-overlay" id="receipt-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title" data-t="receipt">Fatura</div>
+    <button class="modal-close" onclick="closeReceipt()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div id="receipt-body"></div>
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="btn btn-ghost" onclick="closeReceipt()" data-t="close">Mbyll</button>
+      <button class="btn btn-primary" onclick="printReceipt()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> <span data-t="print">Printo</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="bn-item active" id="bn-dashboard" onclick="nav('dashboard',null);setBN('bn-dashboard')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</button>
+  <button class="bn-item" id="bn-slots" onclick="nav('slots',null);setBN('bn-slots')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span data-t="nav_slots">Vendet</span></button>
+  <button class="bn-item" id="bn-vehicles" onclick="nav('vehicles',null);setBN('bn-vehicles')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M14 17H10"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/></svg><span data-t="nav_v_short">Mjetet</span></button>
+  <button class="bn-item" id="bn-history" onclick="nav('history',null);setBN('bn-history')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span data-t="nav_history">Historiku</span></button>
+  <button class="bn-item" id="bn-analytics" onclick="nav('analytics',null);setBN('bn-analytics')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg><span data-t="nav_a_short">Stats</span></button>
+</nav>
+
+<div id="toast-container"></div>
+
+<script>
+/* ══════════════════════
+   i18n MULTI-LANGUAGE
+══════════════════════ */
+const LANGS = {
+  sq: {
+    loading:'Duke ngarkuar ParkSmart...',auth_sub:'Menaxhimi profesional i parkingut',login:'Hyr',register:'Regjistrohu',password:'Fjalëkalimi',forgot_pass:'Harrove fjalëkalimin?',login_btn:'Hyr në llogari',full_name:'Emri i plotë',pass_min:'Fjalëkalimi (min. 6 karaktere)',reg_btn:'Krijo llogari falas',setup_title:'Konfiguro Parkingun Tuaj',setup_sub:'Shtoni informacionet bazë. Mund t\'i ndryshoni gjithmonë nga Cilësimet.',parking_name:'Emri i parkingut *',total_slots:'Vendet totale',vip_slots:'Vendet VIP',rate_normal:'€/orë Normal',rate_vip:'€/orë VIP',setup_btn:'Fillo me ParkSmart →',nav_main:'Kryesore',nav_slots:'Vendet',nav_vehicles:'Mjetet Aktive',nav_reports:'Raporte',nav_history:'Historiku',nav_analytics:'Statistikat',nav_account:'Llogaria',nav_settings:'Cilësimet',nav_profile:'Profili',logout:'Dil nga llogaria',s_active:'Aktive Tani',s_active_sub:'mjete brenda',s_free:'Të Lira',s_free_sub:'vende të disponueshme',s_cap:'Kapaciteti',s_rev:'Të Ardhura Sot',s_rev_sub:'nga daljet e sotme',chart_title:'Të Ardhura — 7 Ditët e Fundit',slots_title:'Vendet e Parkimit',register_entry:'Regjistro Hyrjen',search_plate_owner:'Kërko targë, pronar...',export_pdf:'Eksporto PDF',f_all:'Të gjitha',f_today:'Sot',f_week:'Kjo Javë',f_month:'Ky Muaj',settings_title:'Cilësimet e Parkingut',parking_info:'Informacionet e Parkingut',rates:'Tarifat',rate_monthly:'Abonament Mujor (€)',rate_min:'Minimum Tarifa (€)',save_changes:'Ruaj Ndryshimet',profile_title:'Profili Im',change_pass:'Ndrysho Fjalëkalimin',new_pass:'Fjalëkalimi i Ri',confirm_pass:'Konfirmo',danger_zone:'Zona e Rrezikut',danger_text:'Fshirja e llogarisë është e pakthyeshme. Të gjitha të dhënat do humbasin.',delete_acc:'Fshi Llogarinë',plate:'Targa *',owner:'Pronari',type:'Tipi',slot_opt:'Vendi (opsional)',cancel:'Anulo',register_btn:'Regjistro',confirm_exit:'Konfirmo Daljen',total_pay:'Totali për pagesë',receipt:'Fatura',close:'Mbyll',print:'Printo',
+    a_avg_daily:'Mesatarja Ditore',a_avg_sub:'30 ditët e fundit',a_total_month:'Totali Mujor',a_month_sub:'ky muaj',a_total_txs:'Transaksione Totale',a_txs_sub:'gjithë koha',a_avg_dur:'Kohëzgjatja Mesatare',a_dur_sub:'për mjet',a_peak:'Orët më të ngarkuara',a_summary:'Përmbledhje',
+    nav_v_short:'Mjetet',nav_a_short:'Stats',
+    th_plate:'Targa',th_owner:'Pronari',th_type:'Tipi',th_slot:'Vendi',th_dur:'Kohëzgjatja',th_fee:'Tarifa',th_pay:'Pagesa',th_date:'Data/Ora',
+    no_vehicles:'Asnjë mjet aktiv',first_entry:'Regjistroni hyrjen e parë',no_txs:'Asnjë transaksion',
+    exit_btn:'Nxirr',
+    plate_in:'u regjistrua — Vendi',plate_out:'doli ✓ — Pagesa:',parking_full:'Parkingu është i plotë!',plate_exists:'Kjo targë është brenda!',write_plate:'Shkruaj targën!',slot_taken:'Vendi është i zënë!',no_free:'Nuk ka vend të lirë!',
+    settings_saved:'Cilësimet u ruajtën ✓',fill_fields:'Plotëso fushat!',welcome:'Mirë se vini në ParkSmart!',write_parking:'Shkruaj emrin e parkingut.',
+    pass_short:'Fjalëkalimi min. 6 karaktere.',pass_mismatch:'Fjalëkalimet nuk përputhen!',pass_changed:'Fjalëkalimi u ndryshua ✓',acc_created:'Llogaria u krijua! Hyni me emailin dhe fjalëkalimin tuaj.',fill_both:'Plotëso të dyja fushat.',wrong_cred:'Email ose fjalëkalim i gabuar.',
+    del_confirm1:'⚠️ Fshirja është e pakthyeshme! Jeni të sigurt?',del_confirm2:'Kjo veprim NUK mund të kthehein mbrapa. Konfirmoni.',forgot_prompt:'Shkruaj emailin tuaj:',email_sent:'Email-i u dërgua! Kontrolloni kutinë tuaj.',
+    r_parking:'PARKING',r_receipt:'FATURË PARKIMI',r_plate:'Targa',r_type:'Tipi',r_slot:'Vendi',r_entry:'Hyrja',r_exit:'Dalja',r_duration:'Kohëzgjatja',r_total:'TOTALI',r_thanks:'Faleminderit! Mirë se vini përsëri.',
+    sum_vip_rev:'Të ardhura VIP',sum_normal_rev:'Të ardhura Normal',sum_monthly_rev:'Të ardhura Mujor',sum_busiest:'Dita më e ngarkuar',sum_avg_fee:'Tarifa mesatare',
+    cap_alert:'⚠️ Parkingu mbi 90% kapacitet!',
+    hp_login:'Hyr në Sistem',hp_badge:'Sistemi #1 i Menaxhimit të Parkingut',hp_title_html:'Menaxho Parkingun Tënd me <span>Inteligjencë</span>',hp_subtitle:'Platforma moderne për menaxhimin e plotë të parkingut — nga regjistrimi i mjeteve deri te raportet financiare, gjithçka në një vend.',hp_start:'Fillo Tani — Falas →',hp_learn:'Zbulo Më Shumë',hp_uptime:'Uptime i garantuar',hp_support:'Monitorim në kohë reale',hp_speed:'Regjistrim i shpejtë',hp_free:'Falas për fillim',hp_feat_tag:'Veçoritë',hp_feat_title:'Gjithçka që ju nevojitet',hp_feat_sub:'Nga regjistrimi i hyrjeve deri te analitika e avancuar — ParkSmart mbulon çdo aspekt.',hp_f1_title:'Menaxhimi i Vendeve',hp_f1_desc:'Shiko në kohë reale cilat vende janë të lira, të zëna ose VIP. Vizualizim i qartë me slot grid.',hp_f2_title:'Hyrje/Dalje e Shpejtë',hp_f2_desc:'Regjistro hyrjet dhe daljet e mjeteve në sekonda. Kalkulimi automatik i tarifës dhe kohës.',hp_f3_title:'Raporte & Analitika',hp_f3_desc:'Grafiku i të ardhurave, orët pik, analiza e detajuar mujore dhe ditore në një vend.',hp_f4_title:'Fatura & Historiku',hp_f4_desc:'Printo fatura për çdo dalje, eksporto PDF, dhe shko historikun e plotë të transaksioneve.',hp_cta_title:'Gati për ta modernizuar parkingun?',hp_cta_sub:'Krijo llogarinë falas dhe fillo menaxhimin e parkingut brenda minutave.',hp_cta_btn:'Krijo Llogari Falas →',hp_footer:'Sistemi modern i menaxhimit të parkingut',hp_back:'Kthehu'
+  },
+  en: {
+    loading:'Loading ParkSmart...',auth_sub:'Professional parking management',login:'Login',register:'Register',password:'Password',forgot_pass:'Forgot password?',login_btn:'Sign in',full_name:'Full name',pass_min:'Password (min. 6 characters)',reg_btn:'Create free account',setup_title:'Configure Your Parking',setup_sub:'Add basic information. You can always change it from Settings.',parking_name:'Parking name *',total_slots:'Total slots',vip_slots:'VIP slots',rate_normal:'€/hr Normal',rate_vip:'€/hr VIP',setup_btn:'Start with ParkSmart →',nav_main:'Main',nav_slots:'Slots',nav_vehicles:'Active Vehicles',nav_reports:'Reports',nav_history:'History',nav_analytics:'Analytics',nav_account:'Account',nav_settings:'Settings',nav_profile:'Profile',logout:'Sign out',s_active:'Active Now',s_active_sub:'vehicles inside',s_free:'Available',s_free_sub:'free slots',s_cap:'Capacity',s_rev:'Revenue Today',s_rev_sub:'from today\'s exits',chart_title:'Revenue — Last 7 Days',slots_title:'Parking Slots',register_entry:'Register Entry',search_plate_owner:'Search plate, owner...',export_pdf:'Export PDF',f_all:'All',f_today:'Today',f_week:'This Week',f_month:'This Month',settings_title:'Parking Settings',parking_info:'Parking Information',rates:'Rates',rate_monthly:'Monthly Subscription (€)',rate_min:'Minimum Fee (€)',save_changes:'Save Changes',profile_title:'My Profile',change_pass:'Change Password',new_pass:'New Password',confirm_pass:'Confirm',danger_zone:'Danger Zone',danger_text:'Account deletion is irreversible. All data will be lost.',delete_acc:'Delete Account',plate:'Plate *',owner:'Owner',type:'Type',slot_opt:'Slot (optional)',cancel:'Cancel',register_btn:'Register',confirm_exit:'Confirm Exit',total_pay:'Total to pay',receipt:'Receipt',close:'Close',print:'Print',
+    a_avg_daily:'Daily Average',a_avg_sub:'last 30 days',a_total_month:'Monthly Total',a_month_sub:'this month',a_total_txs:'Total Transactions',a_txs_sub:'all time',a_avg_dur:'Average Duration',a_dur_sub:'per vehicle',a_peak:'Peak Hours',a_summary:'Summary',
+    nav_v_short:'Vehicles',nav_a_short:'Stats',
+    th_plate:'Plate',th_owner:'Owner',th_type:'Type',th_slot:'Slot',th_dur:'Duration',th_fee:'Fee',th_pay:'Payment',th_date:'Date/Time',
+    no_vehicles:'No active vehicles',first_entry:'Register the first entry',no_txs:'No transactions',
+    exit_btn:'Exit',
+    plate_in:'registered — Slot',plate_out:'exited ✓ — Payment:',parking_full:'Parking is full!',plate_exists:'This plate is already inside!',write_plate:'Enter the plate!',slot_taken:'Slot is occupied!',no_free:'No free slot!',
+    settings_saved:'Settings saved ✓',fill_fields:'Fill all fields!',welcome:'Welcome to ParkSmart!',write_parking:'Enter parking name.',
+    pass_short:'Password min. 6 characters.',pass_mismatch:'Passwords don\'t match!',pass_changed:'Password changed ✓',acc_created:'Account created! Sign in with your email and password.',fill_both:'Fill both fields.',wrong_cred:'Wrong email or password.',
+    del_confirm1:'⚠️ Deletion is irreversible! Are you sure?',del_confirm2:'This action CANNOT be undone. Confirm.',forgot_prompt:'Enter your email:',email_sent:'Email sent! Check your inbox.',
+    r_parking:'PARKING',r_receipt:'PARKING RECEIPT',r_plate:'Plate',r_type:'Type',r_slot:'Slot',r_entry:'Entry',r_exit:'Exit',r_duration:'Duration',r_total:'TOTAL',r_thanks:'Thank you! See you again.',
+    sum_vip_rev:'VIP Revenue',sum_normal_rev:'Normal Revenue',sum_monthly_rev:'Monthly Revenue',sum_busiest:'Busiest Day',sum_avg_fee:'Average Fee',
+    cap_alert:'⚠️ Parking over 90% capacity!',
+    hp_login:'Enter System',hp_badge:'#1 Parking Management System',hp_title_html:'Manage Your Parking with <span>Intelligence</span>',hp_subtitle:'The modern platform for complete parking management — from vehicle registration to financial reports, everything in one place.',hp_start:'Start Now — Free →',hp_learn:'Learn More',hp_uptime:'Guaranteed uptime',hp_support:'Real-time monitoring',hp_speed:'Quick registration',hp_free:'Free to start',hp_feat_tag:'Features',hp_feat_title:'Everything you need',hp_feat_sub:'From entry registration to advanced analytics — ParkSmart covers every aspect.',hp_f1_title:'Slot Management',hp_f1_desc:'View in real-time which slots are free, occupied or VIP. Clear visualization with slot grid.',hp_f2_title:'Quick Entry/Exit',hp_f2_desc:'Register vehicle entries and exits in seconds. Automatic fee and time calculation.',hp_f3_title:'Reports & Analytics',hp_f3_desc:'Revenue charts, peak hours, detailed monthly and daily analysis all in one place.',hp_f4_title:'Receipts & History',hp_f4_desc:'Print receipts for every exit, export PDF, and browse the full transaction history.',hp_cta_title:'Ready to modernize your parking?',hp_cta_sub:'Create a free account and start managing your parking within minutes.',hp_cta_btn:'Create Free Account →',hp_footer:'The modern parking management system',hp_back:'Back'
+  }
+};
+let LANG = localStorage.getItem('ps_lang')||'sq';
+function T(k){return LANGS[LANG]?.[k]||LANGS.sq[k]||k;}
+function applyLang(){
+  document.querySelectorAll('[data-t]').forEach(el=>{const k=el.getAttribute('data-t');if(LANGS[LANG]?.[k]){if(k==='hp_title_html')el.innerHTML=LANGS[LANG][k];else el.textContent=LANGS[LANG][k];}});
+  document.querySelectorAll('[data-ph-t]').forEach(el=>{const k=el.getAttribute('data-ph-t');if(LANGS[LANG]?.[k])el.placeholder=LANGS[LANG][k];});
+  document.getElementById('auth-lang-btn').textContent=LANG==='sq'?'EN':'SQ';
+  document.getElementById('app-lang-btn').textContent=LANG==='sq'?'EN':'SQ';
+  const hpLang=document.getElementById('hp-lang-btn');if(hpLang)hpLang.textContent=LANG==='sq'?'EN':'SQ';
+  if(PARKING)renderAll();
+}
+function toggleLang(){
+  LANG=LANG==='sq'?'en':'sq';
+  localStorage.setItem('ps_lang',LANG);
+  applyLang();
+}
+
+/* ══════════════════════
+   HOMEPAGE LOGIC
+══════════════════════ */
+async function goToSystem(){
+  loading(true);
+  const{data:{session}}=await sb.auth.getSession();
+  loading(false);
+  if(session?.user){
+    USER=session.user;
+    await loadApp();
+  } else {
+    show('auth');
+  }
+}
+
+// Scroll effect for homepage navbar
+window.addEventListener('scroll',function(){
+  const nav=document.getElementById('hp-nav');
+  if(nav)nav.classList.toggle('scrolled',window.scrollY>40);
+});
+
+/* ══════════════════════
+   THEME
+══════════════════════ */
+let THEME=localStorage.getItem('ps_theme')||'dark';
+function applyTheme(){
+  document.documentElement.classList.toggle('light',THEME==='light');
+  const sunSVG='<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  const moonSVG='<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  const svg=THEME==='light'?sunSVG:moonSVG;
+  ['theme-icon-auth','theme-icon-app','theme-icon-hp'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=svg;});
+}
+function toggleTheme(){
+  THEME=THEME==='dark'?'light':'dark';
+  localStorage.setItem('ps_theme',THEME);
+  applyTheme();
+}
+applyTheme();
+
+/* ── SUPABASE ── */
+const{createClient}=supabase;
+const sb=createClient('https://oxdhobuxovznryhsdlxn.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im94ZGhvYnV4b3Z6bnJ5aHNkbHhuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5NTU5MjcsImV4cCI6MjA4NzUzMTkyN30.zuvZQPwqc842s9JeKa5BX3-5KM4oEH1QSyrvUbX-bMQ');
+
+let USER=null,PARKING=null,CARS=[],TXS=[],CO_V=null,HFILT='all';
+let LAST_RECEIPT=null; // store last receipt data
+
+/* ══════════════════════
+   BOOT
+══════════════════════ */
+async function boot(){
+  loading(true);
+  applyLang();
+  const{data:{session}}=await sb.auth.getSession();
+  if(session?.user){USER=session.user;await loadApp();}
+  else{loading(false);show('homepage');}
+  sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==='SIGNED_IN'&&session){USER=session.user;await loadApp();}
+    else if(event==='SIGNED_OUT'){USER=PARKING=null;CARS=[];TXS=[];show('homepage');}
+  });
+}
+
+async function loadApp(){
+  const{data}=await sb.from('parkings').select('*').eq('owner_id',USER.id).maybeSingle();
+  PARKING=data;
+  if(!PARKING){loading(false);show('setup');return;}
+  await Promise.all([loadCars(),loadTxs()]);
+  loading(false);show('app');
+  refreshUserUI();renderAll();startClock();
+  setupRealtime();
+}
+
+async function loadCars(){const{data}=await sb.from('vehicles').select('*').eq('parking_id',PARKING.id).order('entry_time',{ascending:false});CARS=data||[];}
+async function loadTxs(){const{data}=await sb.from('transactions').select('*').eq('parking_id',PARKING.id).order('exit_time',{ascending:false});TXS=data||[];}
+
+/* ══════════════════════
+   REALTIME
+══════════════════════ */
+let rtChannel=null;
+function setupRealtime(){
+  if(rtChannel)sb.removeChannel(rtChannel);
+  const dot=document.getElementById('rt-dot');
+  rtChannel=sb.channel('parking-changes')
+    .on('postgres_changes',{event:'*',schema:'public',table:'vehicles',filter:`parking_id=eq.${PARKING.id}`},async(payload)=>{
+      await loadCars();renderAll();
+      if(payload.eventType==='INSERT'){
+        SFX.enter();
+        setTimeout(()=>flashSlot(payload.new.slot,'enter'),50);
+        toast(`${payload.new.plate} ${T('plate_in')} ${String(payload.new.slot).padStart(2,'0')} ✓`,'success');
+        checkCapAlert();
+      }
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'transactions',filter:`parking_id=eq.${PARKING.id}`},async()=>{
+      await loadTxs();renderAll();
+    })
+    .subscribe((status)=>{
+      if(dot){dot.classList.toggle('off',status!=='SUBSCRIBED');}
+    });
+}
+
+function checkCapAlert(){
+  if(!PARKING)return;
+  const pct=CARS.length/PARKING.total_slots*100;
+  if(pct>=90)toast(T('cap_alert'),'error');
+}
+
+/* ══════════════════════
+   SCREENS
+══════════════════════ */
+function show(s){
+  document.getElementById('homepage').style.display=s==='homepage'?'block':'none';
+  document.getElementById('auth-screen').style.display=s==='auth'?'flex':'none';
+  document.getElementById('setup-screen').style.display=s==='setup'?'flex':'none';
+  document.getElementById('app').style.display=s==='app'?'block':'none';
+}
+function loading(on){document.getElementById('loading').className=on?'loading-overlay':'loading-overlay hidden';}
+function refreshUserUI(){
+  const name=USER?.user_metadata?.full_name||USER?.email?.split('@')[0]||'?';
+  const email=USER?.email||'';const av=name.charAt(0).toUpperCase();
+  setText('user-av',av);setText('user-name',name);setText('user-email',email);
+  setText('p-av',av);setText('p-name',name);setText('p-email',email);
+}
+function setText(id,val){const el=document.getElementById(id);if(el)el.textContent=val;}
+
+/* ══════════════════════
+   AUTH
+══════════════════════ */
+function switchTab(t){['login','reg'].forEach(x=>{document.getElementById('tab-'+x).classList.toggle('active',x===t);document.getElementById('panel-'+x).classList.toggle('active',x===t);});}
+function msg(id,text,type){const el=document.getElementById(id);if(!el)return;el.style.display=text?'block':'none';el.className='auth-msg '+(type||'');const sp=el.querySelector('span');if(sp&&text)sp.textContent=text;}
+
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  msg('login-err','');
+  if(!email||!pass){msg('login-err',T('fill_both'),'err');return;}
+  loading(true);
+  const{error}=await sb.auth.signInWithPassword({email,password:pass});
+  if(error){loading(false);SFX.error();msg('login-err',error.message.includes('Invalid')?T('wrong_cred'):error.message,'err');}
+}
+async function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const pass=document.getElementById('reg-pass').value;
+  msg('reg-err','');msg('reg-ok','');
+  if(!name){msg('reg-err',T('full_name'),'err');return;}
+  if(!email){msg('reg-err','Email','err');return;}
+  if(pass.length<6){msg('reg-err',T('pass_short'),'err');return;}
+  loading(true);
+  const{error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+  loading(false);
+  if(error){msg('reg-err',error.message,'err');SFX.error();}
+  else{SFX.success();msg('reg-ok',T('acc_created'),'ok');setTimeout(()=>switchTab('login'),2000);}
+}
+async function doLogout(){if(rtChannel)sb.removeChannel(rtChannel);await sb.auth.signOut();}
+async function forgotPass(e){
+  e.preventDefault();
+  const email=prompt(T('forgot_prompt'));
+  if(!email)return;
+  const{error}=await sb.auth.resetPasswordForEmail(email);
+  if(error)toast('Error: '+error.message,'error');else toast(T('email_sent'),'success');
+}
+
+/* ══════════════════════
+   SETUP
+══════════════════════ */
+async function createParking(){
+  const name=document.getElementById('setup-name').value.trim();
+  const total=parseInt(document.getElementById('setup-total').value)||50;
+  const vip=parseInt(document.getElementById('setup-vip').value)||5;
+  const rn=parseFloat(document.getElementById('setup-rn').value)||0.80;
+  const rv=parseFloat(document.getElementById('setup-rv').value)||1.50;
+  if(!name){msg('setup-err',T('write_parking'),'err');return;}
+  loading(true);
+  const{data,error}=await sb.from('parkings').insert({owner_id:USER.id,name,total_slots:total,vip_slots:vip,rate_normal:rn,rate_vip:rv,rate_monthly:45,rate_min:0.50}).select().single();
+  if(error){loading(false);msg('setup-err',error.message,'err');return;}
+  PARKING=data;CARS=[];TXS=[];loading(false);show('app');
+  refreshUserUI();renderAll();startClock();setupRealtime();
+  SFX.success();toast(T('welcome'),'success');
+}
+
+/* ══════════════════════
+   NAV
+══════════════════════ */
+const TITLES_MAP={dashboard:'Dashboard',slots:'nav_slots',vehicles:'nav_vehicles',history:'nav_history',analytics:'nav_analytics',settings:'nav_settings',profile:'nav_profile'};
+function nav(page,btn){
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  const tk=TITLES_MAP[page];
+  setText('topbar-title',tk==='Dashboard'?'Dashboard':T(tk));
+  if(page==='settings')loadSettingsForm();
+  if(page==='analytics')renderAnalytics();
+}
+
+/* ══════════════════════
+   RENDER
+══════════════════════ */
+function renderAll(){
+  if(!PARKING)return;
+  setText('topbar-parking',PARKING.name);
+  renderDash();renderSlots();renderVehicles();renderHistory();
+}
+
+function renderDash(){
+  const total=PARKING.total_slots||50;const active=CARS.length;
+  const pct=Math.round(active/total*100);
+  const today=new Date().toISOString().slice(0,10);
+  const rev=TXS.filter(t=>t.exit_time?.slice(0,10)===today).reduce((s,t)=>s+Number(t.amount),0);
+  setText('s-active',active);setText('s-free',total-active);setText('s-cap',pct+'%');
+  const cb=document.getElementById('cap-bar');if(cb)cb.style.width=pct+'%';
+  setText('s-rev',rev.toFixed(2)+' €');
+  renderChart();
+}
+
+function renderChart(){
+  const el=document.getElementById('chart');if(!el)return;
+  const days=[];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const s=d.toISOString().slice(0,10);const r=TXS.filter(t=>t.exit_time?.slice(0,10)===s).reduce((a,t)=>a+Number(t.amount),0);days.push({s,r,lbl:d.toLocaleDateString(LANG==='sq'?'sq-AL':'en-US',{weekday:'short'})});}
+  const max=Math.max(...days.map(d=>d.r),1);const tod=new Date().toISOString().slice(0,10);
+  el.innerHTML=days.map(d=>`<div class="chart-bar-wrap"><div class="chart-bar${d.s===tod?' today':''}" style="height:${Math.max(Math.round(d.r/max*100),2)}%"><div class="chart-tip">${d.r.toFixed(2)} €</div></div><div class="chart-day">${d.lbl}</div></div>`).join('');
+}
+
+function renderSlots(){
+  const grid=document.getElementById('slots-grid');if(!grid)return;
+  const total=PARKING.total_slots||50;const vip=PARKING.vip_slots||5;
+  const sub=document.getElementById('slots-sub');
+  if(sub)sub.textContent=`${CARS.length} ${LANG==='sq'?'zënë':'occupied'} · ${total-CARS.length} ${LANG==='sq'?'të lira':'free'} · ${vip} VIP`;
+  grid.innerHTML='';
+  for(let i=1;i<=total;i++){
+    const v=CARS.find(x=>x.slot===i);const isV=i<=vip;
+    const cls=v?'slot-occ':(isV?'slot-vip':'slot-free');
+    const el=document.createElement('div');el.className=`slot ${cls}`;el.dataset.slot=i;
+    el.innerHTML=`<div class="slot-num">${String(i).padStart(2,'0')}</div>${v?`<div class="slot-plate">${v.plate}</div>`:`<div style="font-size:.7rem">${isV?'<span style="font-size:.6rem;font-weight:700;letter-spacing:.5px;opacity:.7">VIP</span>':'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'}</div>`}`;
+    el.onclick=()=>v?openCheckout(v):openAddModal(i);
+    grid.appendChild(el);
+  }
+}
+
+function flashSlot(num,type){
+  const el=document.querySelector(`#slots-grid .slot[data-slot="${num}"]`);if(!el)return;
+  el.classList.remove('slot-anim-enter','slot-anim-exit');void el.offsetWidth;
+  el.classList.add(type==='enter'?'slot-anim-enter':'slot-anim-exit');
+  el.addEventListener('animationend',()=>el.classList.remove('slot-anim-enter','slot-anim-exit'),{once:true});
+}
+
+function renderVehicles(){
+  const q=(document.getElementById('search-v')?.value||'').toLowerCase();
+  const list=CARS.filter(v=>!q||v.plate.toLowerCase().includes(q)||(v.owner_name||'').toLowerCase().includes(q));
+  const body=document.getElementById('v-body');
+  setText('v-count',`${list.length} ${LANG==='sq'?'mjete':'vehicles'}`);
+  if(!list.length){body.innerHTML=`<div class="empty-state"><div class="empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><path d="M14 17H10"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="17.5" r="2.5"/><path d="M3 7l2-4h14l2 4"/></svg></div><div class="empty-title">${T('no_vehicles')}</div><div class="empty-sub">${T('first_entry')}</div></div>`;return;}
+  const now=Date.now();
+  body.innerHTML=`<table><thead><tr><th>${T('th_plate')}</th><th>${T('th_owner')}</th><th>${T('th_type')}</th><th>${T('th_slot')}</th><th>${T('th_dur')}</th><th>${T('th_fee')}</th><th></th></tr></thead><tbody>
+    ${list.map(v=>{const mins=Math.floor((now-new Date(v.entry_time))/60000);
+    return`<tr><td><span class="plate-badge">${v.plate}</span></td><td style="color:var(--text2)">${v.owner_name||'—'}</td><td><span class="type-badge type-${v.type}">${v.type}</span></td><td>#${String(v.slot).padStart(2,'0')}</td><td style="color:var(--text2)">${fmtDur(mins)}</td><td style="color:#fbbf24;font-weight:700">${calcFee(v).toFixed(2)} €</td><td><button class="btn btn-success btn-sm" onclick='openCheckout(${JSON.stringify(v).replace(/'/g,"&#39;")})'>${T('exit_btn')}</button></td></tr>`;}).join('')}</tbody></table>`;
+}
+
+function renderHistory(){
+  const q=(document.getElementById('search-h')?.value||'').toLowerCase();
+  const now=new Date();let list=[...TXS];
+  if(HFILT==='today'){const t=now.toISOString().slice(0,10);list=list.filter(x=>x.exit_time?.slice(0,10)===t);}
+  else if(HFILT==='week'){const d=new Date(now);d.setDate(d.getDate()-7);list=list.filter(x=>new Date(x.exit_time)>=d);}
+  else if(HFILT==='month'){const d=new Date(now);d.setDate(d.getDate()-30);list=list.filter(x=>new Date(x.exit_time)>=d);}
+  if(q)list=list.filter(x=>x.plate.toLowerCase().includes(q));
+  const total=list.reduce((s,t)=>s+Number(t.amount),0);
+  setText('h-total',`${LANG==='sq'?'Totali':'Total'}: ${total.toFixed(2)} €`);
+  const body=document.getElementById('h-body');
+  if(!list.length){body.innerHTML=`<div class="empty-state"><div class="empty-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div><div class="empty-title">${T('no_txs')}</div></div>`;return;}
+  const loc=LANG==='sq'?'sq-AL':'en-US';
+  body.innerHTML=`<table><thead><tr><th>${T('th_plate')}</th><th>${T('th_type')}</th><th>${T('th_dur')}</th><th>${T('th_pay')}</th><th>${T('th_date')}</th></tr></thead><tbody>
+    ${list.map(t=>`<tr><td><span class="plate-badge">${t.plate}</span></td><td><span class="type-badge type-${t.type}">${t.type}</span></td><td style="color:var(--text2)">${t.duration_min?fmtDur(t.duration_min):'—'}</td><td style="color:#4ade80;font-weight:700">${Number(t.amount).toFixed(2)} €</td><td style="color:var(--text3);font-size:.78rem">${new Date(t.exit_time).toLocaleString(loc)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function setFilt(f,btn){HFILT=f;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderHistory();}
+
+/* ══════════════════════
+   ANALYTICS
+══════════════════════ */
+function renderAnalytics(){
+  if(!TXS.length&&!CARS.length)return;
+  const now=new Date();const m30=new Date(now);m30.setDate(m30.getDate()-30);
+  const last30=TXS.filter(t=>new Date(t.exit_time)>=m30);
+  const thisMonth=TXS.filter(t=>{const d=new Date(t.exit_time);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  const avg30=last30.length?last30.reduce((s,t)=>s+Number(t.amount),0)/30:0;
+  const monthTotal=thisMonth.reduce((s,t)=>s+Number(t.amount),0);
+  const avgDur=TXS.length?Math.round(TXS.reduce((s,t)=>s+(t.duration_min||0),0)/TXS.length):0;
+
+  setText('a-avg',avg30.toFixed(2)+' €');
+  setText('a-month',monthTotal.toFixed(2)+' €');
+  setText('a-txs',TXS.length);
+  setText('a-dur',fmtDur(avgDur));
+
+  // Peak hours
+  const hourCounts=new Array(24).fill(0);
+  TXS.forEach(t=>{if(t.exit_time){const h=new Date(t.exit_time).getHours();hourCounts[h]++;}});
+  const maxH=Math.max(...hourCounts,1);
+  const topHours=hourCounts.map((c,i)=>({h:i,c})).sort((a,b)=>b.c-a.c).slice(0,8);
+  const phEl=document.getElementById('peak-hours');
+  if(phEl){
+    phEl.innerHTML=topHours.map(x=>`<div class="hour-bar-row">
+      <div class="hour-label">${String(x.h).padStart(2,'0')}:00</div>
+      <div class="hour-bar-track"><div class="hour-bar-fill" style="width:${Math.round(x.c/maxH*100)}%"></div></div>
+      <div class="hour-bar-val">${x.c}</div>
+    </div>`).join('');
+  }
+
+  // Summary
+  const vipRev=TXS.filter(t=>t.type==='vip').reduce((s,t)=>s+Number(t.amount),0);
+  const normalRev=TXS.filter(t=>t.type==='normal').reduce((s,t)=>s+Number(t.amount),0);
+  const monthlyRev=TXS.filter(t=>t.type==='monthly').reduce((s,t)=>s+Number(t.amount),0);
+  const avgFee=TXS.length?(TXS.reduce((s,t)=>s+Number(t.amount),0)/TXS.length):0;
+
+  // Busiest day
+  const dayCounts={};
+  TXS.forEach(t=>{if(t.exit_time){const d=t.exit_time.slice(0,10);dayCounts[d]=(dayCounts[d]||0)+1;}});
+  const busiest=Object.entries(dayCounts).sort((a,b)=>b[1]-a[1])[0];
+  const loc=LANG==='sq'?'sq-AL':'en-US';
+
+  const sumEl=document.getElementById('analytics-summary');
+  if(sumEl){
+    sumEl.innerHTML=`
+      <div class="summary-row"><span class="summary-label">${T('sum_normal_rev')}</span><span class="summary-val" style="color:#60a5fa">${normalRev.toFixed(2)} €</span></div>
+      <div class="summary-row"><span class="summary-label">${T('sum_vip_rev')}</span><span class="summary-val" style="color:#fbbf24">${vipRev.toFixed(2)} €</span></div>
+      <div class="summary-row"><span class="summary-label">${T('sum_monthly_rev')}</span><span class="summary-val" style="color:#a78bfa">${monthlyRev.toFixed(2)} €</span></div>
+      <div class="summary-row"><span class="summary-label">${T('sum_avg_fee')}</span><span class="summary-val" style="color:#4ade80">${avgFee.toFixed(2)} €</span></div>
+      ${busiest?`<div class="summary-row"><span class="summary-label">${T('sum_busiest')}</span><span class="summary-val">${new Date(busiest[0]).toLocaleDateString(loc)} <span class="peak-badge">${busiest[1]} txs</span></span></div>`:''}
+    `;
+  }
+}
+
+/* ══════════════════════
+   ADD VEHICLE
+══════════════════════ */
+function openAddModal(slot){
+  document.getElementById('inp-plate').value='';document.getElementById('inp-owner').value='';
+  document.getElementById('inp-type').value='normal';document.getElementById('inp-slot').value=slot||'';
+  document.getElementById('add-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('inp-plate').focus(),100);
+}
+function closeAdd(){document.getElementById('add-modal').classList.remove('open');}
+
+async function addVehicle(){
+  const plate=document.getElementById('inp-plate').value.trim().toUpperCase();
+  const owner=document.getElementById('inp-owner').value.trim();
+  const type=document.getElementById('inp-type').value;
+  const total=PARKING.total_slots;const vip=PARKING.vip_slots;
+  if(!plate){SFX.error();toast(T('write_plate'),'error');return;}
+  if(CARS.find(v=>v.plate===plate)){SFX.error();toast(T('plate_exists'),'error');return;}
+  if(CARS.length>=total){SFX.error();toast(T('parking_full'),'error');return;}
+  let slot=parseInt(document.getElementById('inp-slot').value)||null;
+  if(slot&&CARS.find(v=>v.slot===slot)){SFX.error();toast(`${T('slot_taken')}`,'error');return;}
+  if(!slot){const occ=new Set(CARS.map(v=>v.slot));if(type==='vip')for(let i=1;i<=vip;i++){if(!occ.has(i)){slot=i;break;}}if(!slot){const s=type==='vip'?1:vip+1;for(let i=s;i<=total;i++){if(!occ.has(i)){slot=i;break;}}}}
+  if(!slot){SFX.error();toast(T('no_free'),'error');return;}
+  const{data,error}=await sb.from('vehicles').insert({parking_id:PARKING.id,owner_id:USER.id,plate,owner_name:owner,slot,type,entry_time:new Date().toISOString()}).select().single();
+  if(error){SFX.error();toast('Error: '+error.message,'error');return;}
+  CARS.push(data);closeAdd();renderAll();SFX.enter();
+  setTimeout(()=>flashSlot(slot,'enter'),50);
+  toast(`${plate} ${T('plate_in')} ${String(slot).padStart(2,'0')} ✓`,'success');
+  checkCapAlert();
+}
+
+/* ══════════════════════
+   CHECKOUT
+══════════════════════ */
+function openCheckout(v){
+  if(!v)return;CO_V=v;
+  const mins=Math.floor((Date.now()-new Date(v.entry_time))/60000);const fee=calcFee(v);
+  document.getElementById('co-info').innerHTML=`<b>${v.plate}</b>${v.owner_name?' · '+v.owner_name:''} · ${T('th_slot')} #${String(v.slot).padStart(2,'0')} · <span class="type-badge type-${v.type}">${v.type}</span>`;
+  setText('co-fee',fee.toFixed(2)+' €');
+  setText('co-dur',`${T('th_dur')}: ${fmtDur(mins)}`);
+  document.getElementById('co-modal').classList.add('open');
+}
+function closeCheckout(){document.getElementById('co-modal').classList.remove('open');CO_V=null;}
+
+async function confirmCheckout(){
+  const v=CO_V;if(!v)return;
+  const id=v.id,slot=v.slot,plate=v.plate;
+  const mins=Math.floor((Date.now()-new Date(v.entry_time))/60000);const fee=calcFee(v);
+  const exitTime=new Date().toISOString();
+  SFX.checkout();flashSlot(slot,'exit');closeCheckout();
+  await sb.from('transactions').insert({parking_id:PARKING.id,owner_id:USER.id,plate,type:v.type,amount:fee,duration_min:mins,exit_time:exitTime});
+  await sb.from('vehicles').delete().eq('id',id);
+  CARS=CARS.filter(x=>x.id!==id);await loadTxs();renderAll();
+  toast(`${plate} ${T('plate_out')} ${fee.toFixed(2)} €`,'success');
+  // Show receipt
+  LAST_RECEIPT={plate,type:v.type,slot,entry:v.entry_time,exit:exitTime,duration:mins,fee,owner:v.owner_name};
+  showReceipt();
+}
+
+/* ══════════════════════
+   RECEIPT
+══════════════════════ */
+function showReceipt(){
+  if(!LAST_RECEIPT)return;
+  const r=LAST_RECEIPT;const loc=LANG==='sq'?'sq-AL':'en-US';
+  document.getElementById('receipt-body').innerHTML=`<div class="receipt-preview">
+    <h2>${PARKING?.name||'ParkSmart'}</h2>
+    <div style="text-align:center;font-size:.7rem;color:#666">${T('r_receipt')}</div>
+    <div class="r-line"></div>
+    <div class="r-row"><span>${T('r_plate')}:</span><span><b>${r.plate}</b></span></div>
+    <div class="r-row"><span>${T('r_type')}:</span><span>${r.type.toUpperCase()}</span></div>
+    <div class="r-row"><span>${T('r_slot')}:</span><span>#${String(r.slot).padStart(2,'0')}</span></div>
+    <div class="r-line"></div>
+    <div class="r-row"><span>${T('r_entry')}:</span><span>${new Date(r.entry).toLocaleString(loc)}</span></div>
+    <div class="r-row"><span>${T('r_exit')}:</span><span>${new Date(r.exit).toLocaleString(loc)}</span></div>
+    <div class="r-row"><span>${T('r_duration')}:</span><span>${fmtDur(r.duration)}</span></div>
+    <div class="r-line"></div>
+    <div class="r-row r-total"><span>${T('r_total')}:</span><span>${r.fee.toFixed(2)} €</span></div>
+    <div class="r-center">${T('r_thanks')}</div>
+  </div>`;
+  document.getElementById('receipt-modal').classList.add('open');
+}
+function closeReceipt(){document.getElementById('receipt-modal').classList.remove('open');}
+function printReceipt(){
+  if(!LAST_RECEIPT)return;const r=LAST_RECEIPT;const loc=LANG==='sq'?'sq-AL':'en-US';
+  const w=window.open('','_blank','width=320,height=500');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${T('r_receipt')}</title>
+  <style>body{font-family:'Courier New',monospace;padding:16px;font-size:13px;line-height:1.7;max-width:280px;margin:0 auto}
+  h2{text-align:center;margin:0 0 2px;font-size:16px}
+  .sub{text-align:center;font-size:10px;color:#666;margin-bottom:8px}
+  .line{border-top:1px dashed #999;margin:8px 0}
+  .row{display:flex;justify-content:space-between}
+  .total{font-size:16px;font-weight:bold;margin-top:4px}
+  .center{text-align:center;color:#666;font-size:10px;margin-top:10px}
+  @media print{body{padding:0}}</style></head><body>
+  <h2>${PARKING?.name||'ParkSmart'}</h2>
+  <div class="sub">${T('r_receipt')}</div>
+  <div class="line"></div>
+  <div class="row"><span>${T('r_plate')}:</span><span><b>${r.plate}</b></span></div>
+  <div class="row"><span>${T('r_type')}:</span><span>${r.type.toUpperCase()}</span></div>
+  <div class="row"><span>${T('r_slot')}:</span><span>#${String(r.slot).padStart(2,'0')}</span></div>
+  <div class="line"></div>
+  <div class="row"><span>${T('r_entry')}:</span><span>${new Date(r.entry).toLocaleString(loc)}</span></div>
+  <div class="row"><span>${T('r_exit')}:</span><span>${new Date(r.exit).toLocaleString(loc)}</span></div>
+  <div class="row"><span>${T('r_duration')}:</span><span>${fmtDur(r.duration)}</span></div>
+  <div class="line"></div>
+  <div class="row total"><span>${T('r_total')}:</span><span>${r.fee.toFixed(2)} €</span></div>
+  <div class="center">${T('r_thanks')}</div>
+  </body></html>`);
+  w.document.close();setTimeout(()=>w.print(),300);
+}
+
+/* ══════════════════════
+   HELPERS
+══════════════════════ */
+function calcFee(v){
+  if(!PARKING)return 0;
+  const mins=Math.floor((Date.now()-new Date(v.entry_time))/60000);
+  if(v.type==='monthly')return Number(PARKING.rate_monthly);
+  const rate=v.type==='vip'?Number(PARKING.rate_vip):Number(PARKING.rate_normal);
+  return Math.max((mins/60)*rate,Number(PARKING.rate_min));
+}
+function fmtDur(m){if(m<60)return m+' min';return Math.floor(m/60)+'h '+(m%60)+'min';}
+
+/* ══════════════════════
+   SETTINGS
+══════════════════════ */
+function loadSettingsForm(){
+  if(!PARKING)return;
+  document.getElementById('set-name').value=PARKING.name;
+  document.getElementById('set-total').value=PARKING.total_slots;
+  document.getElementById('set-vip').value=PARKING.vip_slots;
+  document.getElementById('set-rn').value=PARKING.rate_normal;
+  document.getElementById('set-rv').value=PARKING.rate_vip;
+  document.getElementById('set-rm').value=PARKING.rate_monthly;
+  document.getElementById('set-rmin').value=PARKING.rate_min;
+}
+async function saveSettings(){
+  const name=document.getElementById('set-name').value.trim();
+  const total=parseInt(document.getElementById('set-total').value);
+  const vip=parseInt(document.getElementById('set-vip').value);
+  const rn=parseFloat(document.getElementById('set-rn').value);
+  const rv=parseFloat(document.getElementById('set-rv').value);
+  const rm=parseFloat(document.getElementById('set-rm').value);
+  const rmin=parseFloat(document.getElementById('set-rmin').value);
+  if(!name||isNaN(total)||isNaN(vip)){toast(T('fill_fields'),'error');return;}
+  const{data,error}=await sb.from('parkings').update({name,total_slots:total,vip_slots:vip,rate_normal:rn,rate_vip:rv,rate_monthly:rm,rate_min:rmin}).eq('id',PARKING.id).select().single();
+  if(error){toast('Error: '+error.message,'error');return;}
+  PARKING=data;setText('topbar-parking',data.name);
+  SFX.success();toast(T('settings_saved'),'success');renderAll();
+}
+
+/* ══════════════════════
+   PROFILE
+══════════════════════ */
+async function changePass(){
+  const p1=document.getElementById('pw1').value;const p2=document.getElementById('pw2').value;
+  msg('pw-err','');msg('pw-ok','');
+  if(p1.length<6){msg('pw-err',T('pass_short'),'err');return;}
+  if(p1!==p2){msg('pw-err',T('pass_mismatch'),'err');return;}
+  const{error}=await sb.auth.updateUser({password:p1});
+  if(error)msg('pw-err',error.message,'err');
+  else{SFX.success();msg('pw-ok',T('pass_changed'),'ok');document.getElementById('pw1').value='';document.getElementById('pw2').value='';}
+}
+async function deleteAccount(){
+  if(!confirm(T('del_confirm1')))return;
+  if(!confirm(T('del_confirm2')))return;
+  if(PARKING)await sb.from('parkings').delete().eq('id',PARKING.id);
+  await sb.auth.signOut();
+}
+
+/* ══════════════════════
+   PDF
+══════════════════════ */
+function exportPDF(){
+  let list=[...TXS];const now=new Date();
+  if(HFILT==='today'){const t=now.toISOString().slice(0,10);list=list.filter(x=>x.exit_time?.slice(0,10)===t);}
+  else if(HFILT==='week'){const d=new Date(now);d.setDate(d.getDate()-7);list=list.filter(x=>new Date(x.exit_time)>=d);}
+  else if(HFILT==='month'){const d=new Date(now);d.setDate(d.getDate()-30);list=list.filter(x=>new Date(x.exit_time)>=d);}
+  const total=list.reduce((s,t)=>s+Number(t.amount),0);const loc=LANG==='sq'?'sq-AL':'en-US';
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>ParkSmart — ${LANG==='sq'?'Raport':'Report'}</title>
+  <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px;margin-bottom:4px}p{font-size:12px;color:#555;margin-bottom:20px}
+  table{width:100%;border-collapse:collapse;font-size:12px}th{background:#1e3a5f;color:#fff;padding:8px;text-align:left}
+  td{padding:7px 8px;border-bottom:1px solid #eee}tr:nth-child(even) td{background:#f8fafc}
+  .tot{text-align:right;font-weight:bold;font-size:14px;margin-top:16px}</style></head><body>
+  <h1>ParkSmart — ${PARKING?.name||'Report'}</h1>
+  <p>${LANG==='sq'?'Gjeneruar':'Generated'}: ${now.toLocaleString(loc)} | ${list.length} ${LANG==='sq'?'transaksione':'transactions'}</p>
+  <table><thead><tr><th>${T('th_plate')}</th><th>${T('th_type')}</th><th>${T('th_dur')}</th><th>${T('th_pay')}</th><th>${T('th_date')}</th></tr></thead>
+  <tbody>${list.map(t=>`<tr><td>${t.plate}</td><td>${t.type}</td><td>${t.duration_min?fmtDur(t.duration_min):'—'}</td><td>${Number(t.amount).toFixed(2)} €</td><td>${new Date(t.exit_time).toLocaleString(loc)}</td></tr>`).join('')}</tbody></table>
+  <div class="tot">${LANG==='sq'?'Totali':'Total'}: ${total.toFixed(2)} €</div></body></html>`);
+  w.document.close();w.print();
+}
+
+/* ══════════════════════
+   SFX
+══════════════════════ */
+const SFX=(()=>{
+  let ctx=null;
+  function ac(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();return ctx;}
+  function tone(f,t,d,g){const c=ac(),o=c.createOscillator(),gn=c.createGain();o.connect(gn);gn.connect(c.destination);o.type=t;o.frequency.setValueAtTime(f,c.currentTime);gn.gain.setValueAtTime(g,c.currentTime);gn.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.start(c.currentTime);o.stop(c.currentTime+d);}
+  return{
+    enter(){tone(523,'sine',.12,.18);setTimeout(()=>tone(784,'sine',.18,.16),100);setTimeout(()=>tone(1047,'sine',.28,.13),200);},
+    checkout(){tone(659,'sine',.14,.15);setTimeout(()=>tone(523,'sine',.22,.14),110);setTimeout(()=>tone(392,'sine',.35,.12),220);},
+    error(){tone(200,'square',.08,.08);setTimeout(()=>tone(180,'square',.14,.07),80);},
+    success(){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,'sine',.3,.10),i*40));}
+  };
+})();
+
+/* ══════════════════════
+   TOAST
+══════════════════════ */
+function toast(msg,type='info'){
+  const icons={success:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',error:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',info:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'};
+  const el=document.createElement('div');el.className=`toast ${type}`;
+  el.innerHTML=`<span>${icons[type]||''}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300);},3500);
+}
+
+/* ══════════════════════
+   CLOCK
+══════════════════════ */
+let _clockOn=false;
+function startClock(){
+  if(_clockOn)return;_clockOn=true;
+  const loc=()=>LANG==='sq'?'sq-AL':'en-US';
+  setInterval(()=>{setText('clock',new Date().toLocaleTimeString(loc()));if(PARKING){renderVehicles();renderDash();}},1000);
+}
+
+/* ══════════════════════
+   EVENTS
+══════════════════════ */
+document.getElementById('add-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeAdd();});
+document.getElementById('co-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeCheckout();});
+document.getElementById('receipt-modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeReceipt();});
+document.getElementById('inp-plate').addEventListener('keydown',e=>{if(e.key==='Enter')addVehicle();});
+document.getElementById('login-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('login-email').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('login-pass').focus();});
+
+/* ══════════════════════
+   MOBILE
+══════════════════════ */
+function toggleSidebar(){
+  const s=document.getElementById('sidebar'),hb=document.getElementById('hamburger'),ov=document.getElementById('sidebar-overlay');
+  const isOpen=s.classList.toggle('open');hb.classList.toggle('open',isOpen);
+  ov.style.display=isOpen?'block':'none';document.body.style.overflow=isOpen?'hidden':'';
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');document.getElementById('hamburger').classList.remove('open');
+  document.getElementById('sidebar-overlay').style.display='none';document.body.style.overflow='';
+}
+function setBN(activeId){document.querySelectorAll('.bn-item').forEach(b=>b.classList.remove('active'));const el=document.getElementById(activeId);if(el)el.classList.add('active');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar();});
+
+const _navOrig=nav;
+window.nav=function(page,btn){_navOrig(page,btn);closeSidebar();const map={dashboard:'bn-dashboard',slots:'bn-slots',vehicles:'bn-vehicles',history:'bn-history',analytics:'bn-analytics',profile:'bn-profile'};if(map[page])setBN(map[page]);};
+
+boot();
+</script>
+</body>
+</html>
